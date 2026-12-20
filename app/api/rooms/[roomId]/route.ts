@@ -1,5 +1,6 @@
 import { after, NextResponse } from "next/server";
 import { runFacilitatorTurn } from "@/lib/facilitator-service";
+import { markSeen } from "@/lib/reminders";
 import { getRequestLocale } from "@/lib/i18n/server-locale";
 import { isAuthorizedParticipant, PARTICIPANT_HEADER } from "@/lib/participant-auth";
 import { getAggregate, resolveRoomIdFromCode } from "@/lib/room-service";
@@ -37,6 +38,9 @@ export async function GET(
       { status: 403 }
     );
   }
+  // Someone with the room open shouldn't be emailed about it.
+  markSeen(agg.room.id, pid, new URL(request.url).origin);
+
   // Conversations that went live before Bridge started guiding them get
   // their first guiding turn on the next load.
   if (agg.room.status === "active" && !(agg.facilitatorTurns ?? []).length) {

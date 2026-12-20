@@ -18,7 +18,15 @@ export const SESSION_COOKIE = "bridge_account";
 const SESSION_DAYS = 30;
 const LINK_MINUTES = 15;
 
-export type Account = { id: string; email: string; createdAt: string };
+export type Account = {
+  id: string;
+  email: string;
+  createdAt: string;
+  /** Language for emails, from the last sign-in. */
+  locale?: string;
+  /** True when the person turned email reminders off. */
+  remindersOff?: boolean;
+};
 export type AccountRoom = { roomId: string; participantId: string; linkedAt: string };
 
 interface AccountStore {
@@ -30,6 +38,9 @@ interface AccountStore {
   consumeLoginToken(hash: string, now: number): string | undefined;
   linkRoom(accountId: string, roomId: string, participantId: string): void;
   rooms(accountId: string): AccountRoom[];
+  update(accountId: string, patch: { locale?: string; remindersOff?: boolean }): void;
+  /** Every saved seat, for the reminder sweep. */
+  allLinks(): (AccountRoom & { accountId: string })[];
 }
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -68,6 +79,11 @@ function memoryStore(): AccountStore {
       s.rooms.set(accountId, list);
     },
     rooms: (accountId) => s.rooms.get(accountId) ?? [],
+    update(accountId, patch) {
+      const a = s.accounts.get(accountId);
+      if (a) s.accounts.set(accountId, { ...a, ...patch });
+    },
+    allLinks: () => [...s.rooms.entries()].flatMap(([accountId, list]) => list.map((r) => ({ ...r, accountId }))),
   };
 }
 
@@ -96,8 +112,19 @@ function sqliteStore(dbPath: string): AccountStore {
       PRIMARY KEY (account_id, participant_id)
     );
   `);
-  const byEmail = db.prepare("SELECT id, email, created_at FROM accounts WHERE email = ?");
-  const byId = db.prepare("SELECT id, email, created_at FROM accounts WHERE id = ?");
+  for (const col of ["locale TEXT", "reminders_off INTEGER NOT NULL DEFAULT 0"]) {
+    try {
+      db.exec(`ALTER TABLE accounts ADD COLUMN ${col}`);
+    } catch {
+      /* column already exists */
+    }
+  }
+  const cols = "id, email, created_at, locale, reminders_off";
+  const byEmail = db.prepare(`SELECT ${cols} FROM accounts WHERE email = ?`);
+  const byId = db.prepare(`SELECT ${cols} FROM accounts WHERE id = ?`);
+  const setLocale = db.prepare("UPDATE accounts SET locale = ? WHERE id = ?");
+  const setReminders = db.prepare("UPDATE accounts SET reminders_off = ? WHERE id = ?");
+  const everyLink = db.prepare("SELECT account_id, room_id, participant_id, linked_at FROM account_rooms");
   const insertAccount = db.prepare("INSERT INTO accounts (id, email, created_at) VALUES (?, ?, ?)");
   const insertToken = db.prepare("INSERT INTO login_tokens (hash, email, expires_at) VALUES (?, ?, ?)");
   const useToken = db.prepare(
@@ -110,8 +137,11 @@ function sqliteStore(dbPath: string): AccountStore {
   const listRooms = db.prepare(
     "SELECT room_id, participant_id, linked_at FROM account_rooms WHERE account_id = ? ORDER BY linked_at DESC"
   );
-  type Row = { id: string; email: string; created_at: string };
-  const toAccount = (r: Row | undefined) => (r ? { id: r.id, email: r.email, createdAt: r.created_at } : undefined);
+  type Row = { id: string; email: string; created_at: string; locale: string | null; reminders_off: number };
+  const toAccount = (r: Row | undefined): Account | undefined =>
+    r
+      ? { id: r.id, email: r.email, createdAt: r.created_at, locale: r.locale ?? undefined, remindersOff: r.reminders_off === 1 }
+      : undefined;
   return {
     findByEmail: (email) => toAccount(byEmail.get(email) as Row | undefined),
     findById: (id) => toAccount(byId.get(id) as Row | undefined),
@@ -131,6 +161,17 @@ function sqliteStore(dbPath: string): AccountStore {
     linkRoom: (accountId, roomId, participantId) => void link.run(accountId, roomId, participantId, new Date().toISOString()),
     rooms: (accountId) =>
       (listRooms.all(accountId) as { room_id: string; participant_id: string; linked_at: string }[]).map((r) => ({
+        roomId: r.room_id,
+        participantId: r.participant_id,
+        linkedAt: r.linked_at,
+      })),
+    update(accountId, patch) {
+      if (patch.locale !== undefined) setLocale.run(patch.locale, accountId);
+      if (patch.remindersOff !== undefined) setReminders.run(patch.remindersOff ? 1 : 0, accountId);
+    },
+    allLinks: () =>
+      (everyLink.all() as { account_id: string; room_id: string; participant_id: string; linked_at: string }[]).map((r) => ({
+        accountId: r.account_id,
         roomId: r.room_id,
         participantId: r.participant_id,
         linkedAt: r.linked_at,
@@ -244,4 +285,38 @@ export function linkParticipant(agg: RoomAggregate, participantId: string, accou
 
 export function accountRooms(accountId: string): AccountRoom[] {
   return store().rooms(accountId);
+}
+
+// ---------- Reminders ----------
+
+export function findAccount(id: string): Account | undefined {
+  return store().findById(id);
+}
+
+export function updateAccount(id: string, patch: { locale?: string; remindersOff?: boolean }): void {
+  store().update(id, patch);
+}
+
+export function allSavedSeats() {
+  return store().allLinks();
+}
+
+/** Signed token for the "turn off reminders" link in emails (no expiry; only turns reminders off). */
+export function reminderOptOutToken(accountId: string): string {
+  const payload = Buffer.from(JSON.stringify({ r: accountId })).toString("base64url");
+  return `${payload}.${sign(`optout:${payload}`)}`;
+}
+
+export function accountFromOptOutToken(token: string): Account | undefined {
+  const [payload, sig] = token.split(".");
+  if (!payload || !sig) return undefined;
+  try {
+    const expected = Buffer.from(sign(`optout:${payload}`));
+    const given = Buffer.from(sig);
+    if (expected.length !== given.length || !timingSafeEqual(expected, given)) return undefined;
+    const { r } = JSON.parse(Buffer.from(payload, "base64url").toString()) as { r?: string };
+    return r ? store().findById(r) : undefined;
+  } catch {
+    return undefined;
+  }
 }

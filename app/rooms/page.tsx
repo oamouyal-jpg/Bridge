@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Loader2, LogOut, Plus } from "lucide-react";
+import { ArrowRight, Bell, BellOff, Loader2, LogOut, Plus } from "lucide-react";
 import { AppTopBar } from "@/components/AppTopBar";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,7 @@ export default function MyRoomsPage() {
   const router = useRouter();
   const [email, setEmail] = useState<string | null>(null);
   const [rooms, setRooms] = useState<MyRoom[] | null>(null);
+  const [remindersOn, setRemindersOn] = useState<boolean | null>(null);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/me/rooms", { cache: "no-store" });
@@ -37,6 +38,8 @@ export default function MyRoomsPage() {
     const data = (await res.json()) as { email: string; rooms: MyRoom[] };
     setEmail(data.email);
     setRooms(data.rooms);
+    const rem = (await (await fetch("/api/me/reminders", { cache: "no-store" })).json()) as { on?: boolean };
+    setRemindersOn(rem.on ?? null);
   }, [router]);
 
   useEffect(() => {
@@ -59,6 +62,17 @@ export default function MyRoomsPage() {
       saveSession(r.roomId, { participantId: r.participantId, displayName: r.displayName });
     }
     router.push(`/room/${r.roomId}`);
+  }
+
+  async function toggleReminders() {
+    const next = !remindersOn;
+    setRemindersOn(next);
+    const res = await fetch("/api/me/reminders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ on: next }),
+    }).catch(() => undefined);
+    if (!res?.ok) setRemindersOn(!next);
   }
 
   async function signOut() {
@@ -122,6 +136,27 @@ export default function MyRoomsPage() {
                 </li>
               ))}
             </ul>
+          )}
+
+          {remindersOn !== null && (
+            <section className="flex items-start justify-between gap-4 rounded-xl border border-bridge-mist bg-white p-4">
+              <div className="flex gap-3">
+                {remindersOn ? (
+                  <Bell className="mt-0.5 h-5 w-5 shrink-0 text-bridge-sage" aria-hidden />
+                ) : (
+                  <BellOff className="mt-0.5 h-5 w-5 shrink-0 text-bridge-stone" aria-hidden />
+                )}
+                <div>
+                  <h2 className="text-sm font-semibold text-bridge-ink">{t.reminders.settingLabel}</h2>
+                  <p className="mt-0.5 text-sm leading-relaxed text-bridge-stone">
+                    {remindersOn ? t.reminders.settingOn : t.reminders.settingOff}
+                  </p>
+                </div>
+              </div>
+              <Button type="button" size="sm" variant="secondary" className="shrink-0" onClick={() => void toggleReminders()}>
+                {remindersOn ? t.reminders.turnOff : t.reminders.turnOn}
+              </Button>
+            </section>
           )}
         </div>
       </main>

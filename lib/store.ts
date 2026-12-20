@@ -44,6 +44,8 @@ export type RoomAggregate = {
   participantTokenHashes?: Record<string, string>;
   /** Stripe checkout session ids already applied, so a replayed verify is a no-op. */
   appliedCheckoutSessions?: string[];
+  /** participantId -> reminder keys already emailed (e.g. "turn:<id>", "ready", "followup"). */
+  remindersSent?: Record<string, string[]>;
   /** Bridge's own guiding turns in the shared conversation. */
   facilitatorTurns?: import("./types").FacilitatorTurn[];
   /** participantId -> private ratings and follow-up answers. */
