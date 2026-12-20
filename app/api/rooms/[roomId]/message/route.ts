@@ -16,6 +16,7 @@ import { canSendMediatedMessage } from "@/lib/limits";
 import { analyzeSafetySignals } from "@/lib/safety-signals-service";
 import { screenPrivateMessage } from "@/lib/safety-service";
 import { saveRoomAggregate } from "@/lib/store";
+import { maybeDistill, recordLearningEvent } from "@/lib/learning/lessons";
 import type {
   MessageAnalysis,
   PrivateRawMessage,
@@ -76,6 +77,8 @@ export async function POST(
       analysis?: MessageAnalysis;
       detectedIntent?: string;
       escalationRisk?: number;
+      /** The rewrite Bridge proposed in the preview, so we can learn whether it was kept. */
+      proposedMediated?: string;
     };
 
     const participantId = body.participantId ?? "";
@@ -247,11 +250,33 @@ export async function POST(
     // the latest stored room (not this request's copy, which may be stale).
     saveRoomAggregate(agg);
 
+    // Learn from what the sender did with Bridge's proposal.
+    const proposed = body.proposedMediated?.trim();
+    if (proposed) {
+      const norm = (s: string) => s.replace(/\s+/g, " ").trim();
+      const outcome =
+        deliveryMode === "sender_original"
+          ? "original"
+          : norm(proposed) === norm(mediatedText)
+            ? "accepted"
+            : "edited";
+      recordLearningEvent(agg.room.id, {
+        type: "rewrite",
+        outcome,
+        proposed,
+        final: outcome === "edited" ? mediatedText : undefined,
+        mode,
+        locale,
+        category: agg.room.category,
+      });
+    }
+
     const roomId = agg.room.id;
     const participantLabels = Object.fromEntries(
       [...agg.participants.values()].map((p) => [p.id, p.displayName])
     );
     after(async () => {
+      if (proposed) await maybeDistill();
       try {
         const [insights, riskState] = await Promise.all([
           generateInsightCards({

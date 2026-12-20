@@ -44,7 +44,7 @@ export function ScreenplayDemoPanel({
     const el = scrollRef.current;
     if (!el) return;
     el.scrollTop = el.scrollHeight;
-  }, [demo.messages, demo.showAssistantTyping, demo.summaryVisible, demo.bridgePromptVisible]);
+  }, [demo.messages, demo.showAssistantTyping, demo.summaryVisible, demo.bridgePromptVisible, demo.rewrite]);
 
   const cardHeader =
     demo.sessionKind === "private" ? (
@@ -164,6 +164,55 @@ export function ScreenplayDemoPanel({
               <div className="rounded-xl border border-bridge-mist bg-white px-4 py-3 text-center shadow-sm ring-1 ring-bridge-mist/40">
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-bridge-sage">Bridge</p>
                 <p className="mt-1 text-sm font-semibold leading-snug text-bridge-ink">{demo.bridgePrompt.message}</p>
+              </div>
+            ) : null}
+
+            {demo.pattern ? (
+              <Card className="border-bridge-mist bg-bridge-honey shadow-sm ring-1 ring-bridge-mist/60">
+                <CardContent className="space-y-3 p-4">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-bridge-sage">Bridge</p>
+                  <p className="font-display text-base leading-snug text-bridge-ink">{demo.pattern.title}</p>
+                  <ol className="space-y-1.5">
+                    {demo.pattern.nodes.slice(0, demo.pattern.shown).map((node, i, arr) => (
+                      <li key={node}>
+                        <div className="rounded-lg border border-bridge-mist bg-white px-3 py-2 text-sm font-medium text-bridge-ink">
+                          {node}
+                        </div>
+                        {i < arr.length - 1 ? (
+                          <p className="py-0.5 text-center text-xs text-bridge-sage" aria-hidden>↓</p>
+                        ) : demo.pattern && demo.pattern.shown === demo.pattern.nodes.length ? (
+                          <p className="py-0.5 text-center text-xs font-semibold text-bridge-sage">↺ and round again</p>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ol>
+                  {demo.pattern.caption && demo.pattern.shown === demo.pattern.nodes.length ? (
+                    <p className="border-t border-bridge-mist pt-3 text-sm font-semibold leading-snug text-bridge-ink">
+                      {demo.pattern.caption}
+                    </p>
+                  ) : null}
+                </CardContent>
+              </Card>
+            ) : null}
+
+            {demo.rewrite ? (
+              <div className="space-y-2 rounded-xl border border-bridge-mist bg-bridge-cream p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-bridge-stone">
+                  {names[demo.rewrite.participant === "him" ? "a" : "b"]} wrote · only they see this
+                </p>
+                <p className="text-sm leading-relaxed text-bridge-stone line-through decoration-bridge-stone/40">
+                  {demo.rewrite.raw}
+                </p>
+                {demo.rewrite.stage === "mediated" ? (
+                  <>
+                    <p className="pt-1 text-[10px] font-semibold uppercase tracking-wide text-bridge-sage">
+                      ✦ What {names[demo.rewrite.participant === "him" ? "b" : "a"]} will read
+                    </p>
+                    <p className="rounded-lg border border-bridge-sage/30 bg-white px-3 py-2 text-sm leading-relaxed text-bridge-ink">
+                      {demo.rewrite.mediated}
+                    </p>
+                  </>
+                ) : null}
               </div>
             ) : null}
 

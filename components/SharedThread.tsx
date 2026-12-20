@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Lightbulb, MessagesSquare, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ListenButton } from "@/components/ListenButton";
+import { MessageRating } from "@/components/feedback/MessageRating";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 import { localeToHtmlLang } from "@/lib/i18n";
 import { cn, formatTime } from "@/lib/utils";
@@ -162,6 +163,9 @@ export function SharedThread({
                     <Lightbulb className="h-3.5 w-3.5" aria-hidden />
                     {t.sharedThread.readWithContext}
                   </Button>
+                )}
+                {!mine && m.deliveryMode !== "sender_original" && (
+                  <MessageRating roomId={roomId} participantId={viewerParticipantId} messageId={m.id} initial={m.myRating} />
                 )}
               </div>
 

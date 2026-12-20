@@ -367,4 +367,30 @@ export type BridgeMessages = {
     notNow: string;
     footnote: string;
   };
+  /** Private ratings, session feedback and the follow-up check-in. */
+  feedback: {
+    rateQuestion: string;
+    helpful: string;
+    missed: string;
+    rateThanks: string;
+    privateNote: string;
+    sessionTitle: string;
+    starLabel: string;
+    commentPlaceholder: string;
+    submit: string;
+    sending: string;
+    sessionThanks: string;
+    followUpScheduled: string;
+    addToCalendar: string;
+    calendarTitle: string;
+    calendarBody: string;
+    followUpTitle: string;
+    followUpBody: string;
+    better: string;
+    same: string;
+    worse: string;
+    followUpNotePlaceholder: string;
+    followUpThanks: string;
+    followUpWorse: string;
+  };
 };

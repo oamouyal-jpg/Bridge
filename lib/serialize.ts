@@ -3,6 +3,7 @@ import { FREE_SHARED_MESSAGE_LIMIT } from "./pricing";
 import type { Participant } from "./types";
 import type { RoomAggregate } from "./store";
 import { effectiveMessageCap, messagesRemaining } from "./limits";
+import { followUpDueAt } from "./follow-up";
 
 /** Client-safe projection — never includes other participant private intake/raw messages. */
 export function projectRoomForParticipant(aggregate: RoomAggregate, participantId: string) {
@@ -26,7 +27,13 @@ export function projectRoomForParticipant(aggregate: RoomAggregate, participantI
     myInsights: aggregate.insightsByParticipant.get(participantId) ?? [],
     myProfile: aggregate.profiles.get(participantId),
     conflictSummary: aggregate.conflictMap?.summary,
-    sharedMessages: aggregate.sharedMessages,
+    // Ratings are private: each reader only gets their own back.
+    sharedMessages: aggregate.sharedMessages.map(({ ratings, ...m }) => ({
+      ...m,
+      myRating: ratings?.[participantId],
+    })),
+    myFeedback: aggregate.feedbackByParticipant?.[participantId] ?? {},
+    followUpDueAt: followUpDueAt(aggregate.room),
     debrief: aggregate.debrief,
     riskState: aggregate.riskState,
     credits: aggregate.credits,

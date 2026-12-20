@@ -17,6 +17,7 @@ import { PaywallModal } from "@/components/PaywallModal";
 import { SafetySignalsBanner } from "@/components/SafetySignalsBanner";
 import { IntakePartnerStatusBanner } from "@/components/IntakePartnerStatusBanner";
 import { ShareInviteLinks } from "@/components/ShareInviteLinks";
+import { SessionFeedback } from "@/components/feedback/SessionFeedback";
 import type {
   AdvancedInsightReport,
   InsightCard,
@@ -29,7 +30,7 @@ import type {
   RoomEntitlements,
   RoomRiskState,
   SharedMediatedMessage,
-  SessionDebrief,
+  SessionDebrief, ParticipantFeedback,
 } from "@/lib/types";
 import { useRoomUiStore } from "@/stores/room-ui-store";
 import {
@@ -57,6 +58,8 @@ type RoomPayload = {
   conflictSummary?: string;
   sharedMessages?: SharedMediatedMessage[];
   debrief?: SessionDebrief;
+  myFeedback?: ParticipantFeedback;
+  followUpDueAt?: string;
   riskState?: RoomRiskState;
   credits?: RoomCredits;
   entitlements?: RoomEntitlements;
@@ -657,6 +660,13 @@ export default function RoomPage() {
               <p className="mt-2 text-[0.9375rem] leading-relaxed text-bridge-ink">{data.debrief.bestNextStep}</p>
             </section>
           </div>
+          <SessionFeedback
+            roomId={rawId}
+            roomTitle={room.title}
+            participantId={myId}
+            initial={data.myFeedback ?? {}}
+            followUpDueAt={data.followUpDueAt}
+          />
           <Button type="button" onClick={() => router.push("/create")}>
             {t.room.debrief.startNewRoom}
           </Button>

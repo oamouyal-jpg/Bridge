@@ -29,6 +29,8 @@ export type ScreenplayPlayback = {
   summaryVisible: boolean;
   bridgePrompt: null | { message: string };
   bridgePromptVisible: boolean;
+  rewrite: null | { participant: Exclude<ScreenplayParticipantId, "bridge">; raw: string; mediated: string; stage: "raw" | "mediated" };
+  pattern: null | { title: string; nodes: string[]; caption?: string; shown: number };
   stepIndex: number;
   phaseLabel: string;
   isRunning: boolean;
@@ -54,6 +56,8 @@ export function useScreenplayPlayback(manifest: ScreenplayManifest): ScreenplayP
   const [summaryVisible, setSummaryVisible] = useState(false);
   const [bridgePrompt, setBridgePrompt] = useState<ScreenplayPlayback["bridgePrompt"]>(null);
   const [bridgePromptVisible, setBridgePromptVisible] = useState(false);
+  const [rewrite, setRewrite] = useState<ScreenplayPlayback["rewrite"]>(null);
+  const [pattern, setPattern] = useState<ScreenplayPlayback["pattern"]>(null);
   const [stepIndex, setStepIndex] = useState(0);
   const [phaseLabel, setPhaseLabel] = useState("");
   const [isRunning, setIsRunning] = useState(true);
@@ -103,6 +107,8 @@ export function useScreenplayPlayback(manifest: ScreenplayManifest): ScreenplayP
     setSummaryVisible(false);
     setBridgePrompt(null);
     setBridgePromptVisible(false);
+    setRewrite(null);
+    setPattern(null);
     setStepIndex(0);
     setPhaseLabel("");
     setIsComplete(false);
@@ -219,6 +225,7 @@ export function useScreenplayPlayback(manifest: ScreenplayManifest): ScreenplayP
 
           case "jointMessage": {
             setSessionKind("joint");
+            setSummaryVisible(false);
             setPhaseLabel("Guided exchange");
             await withBudget(step.durationMs, async () => {
               push({
@@ -228,6 +235,53 @@ export function useScreenplayPlayback(manifest: ScreenplayManifest): ScreenplayP
                 participant: toChatParticipant(step.participant),
               });
             });
+            break;
+          }
+
+          case "rewrite": {
+            setSessionKind("joint");
+            setSummaryVisible(false);
+            setPhaseLabel("Bridge rewords the message");
+            await withBudget(step.durationMs, async () => {
+              // Type the raw draft into the composer…
+              const perChar = Math.min(40, Math.max(12, Math.floor((step.durationMs * 0.3) / step.raw.length)));
+              setComposerText("");
+              for (let c = 0; c < step.raw.length; c += 1) {
+                setComposerText((prev) => prev + step.raw[c]);
+                await waitUnlessCancelled(perChar);
+              }
+              await waitUnlessCancelled(500);
+              // …show what Bridge would send instead…
+              setRewrite({ participant: step.participant, raw: step.raw, mediated: step.mediated, stage: "raw" });
+              setShowAssistantTyping(true);
+              await waitUnlessCancelled(900);
+              setShowAssistantTyping(false);
+              setRewrite({ participant: step.participant, raw: step.raw, mediated: step.mediated, stage: "mediated" });
+              await waitUnlessCancelled(Math.floor(step.durationMs * 0.35));
+              // …and send the reworded version.
+              setRewrite(null);
+              setComposerText("");
+              push({
+                id: nextId("r"),
+                role: "user",
+                content: step.mediated,
+                participant: toChatParticipant(step.participant),
+                mediated: true,
+              });
+            });
+            break;
+          }
+
+          case "pattern": {
+            setPhaseLabel("Bridge names the pattern");
+            setSummaryVisible(false);
+            const per = Math.floor((step.durationMs * 0.6) / Math.max(step.nodes.length, 1));
+            for (let n = 1; n <= step.nodes.length; n += 1) {
+              setPattern({ title: step.title, nodes: step.nodes, caption: step.caption, shown: n });
+              await waitUnlessCancelled(per);
+            }
+            await waitUnlessCancelled(Math.floor(step.durationMs * 0.4));
+            setPattern(null);
             break;
           }
 
@@ -297,6 +351,8 @@ export function useScreenplayPlayback(manifest: ScreenplayManifest): ScreenplayP
       summaryVisible,
       bridgePrompt,
       bridgePromptVisible,
+      rewrite,
+      pattern,
       stepIndex,
       phaseLabel,
       isRunning,
@@ -317,6 +373,8 @@ export function useScreenplayPlayback(manifest: ScreenplayManifest): ScreenplayP
       summaryVisible,
       bridgePrompt,
       bridgePromptVisible,
+      rewrite,
+      pattern,
       stepIndex,
       phaseLabel,
       isRunning,

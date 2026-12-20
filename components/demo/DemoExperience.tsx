@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { getDemoKind } from "@/lib/demo/demo-registry";
-import { romanticReconnection01 } from "@/lib/demo/screenplay";
+import { safetyLoop01 } from "@/lib/demo/screenplay";
 import { LegacyDemoPanel } from "./LegacyDemoPanel";
 import { ScreenplayDemoPanel } from "./ScreenplayDemoPanel";
 
@@ -18,7 +18,7 @@ export function DemoExperience() {
     searchParams.get("record") === "1" ||
     searchParams.get("vertical") === "1";
 
-  const [selectedId, setSelectedId] = useState(romanticReconnection01.id);
+  const [selectedId, setSelectedId] = useState(safetyLoop01.id);
   const kind = getDemoKind(selectedId);
 
   const panel =

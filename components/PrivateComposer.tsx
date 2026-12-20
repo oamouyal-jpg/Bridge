@@ -17,6 +17,8 @@ type PreviewData = {
   originalDraft: string;
   /** Mediator's rewrite (initially). Becomes the editable text. */
   mediated: string;
+  /** Bridge's untouched proposal, kept so the server can tell "sent as-is" from "edited". */
+  proposed: string;
   detectedIntent?: string;
   escalationRisk?: number;
   analysis?: MessageAnalysis;
@@ -134,6 +136,7 @@ export function PrivateComposer({
         setPreview({
           originalDraft: text,
           mediated: data.preview.mediated,
+          proposed: data.preview.mediated,
           detectedIntent: data.preview.detectedIntent,
           escalationRisk: data.preview.escalationRisk,
           analysis: data.preview.analysis,
@@ -179,6 +182,7 @@ export function PrivateComposer({
           analysis: mode === "sender_original" ? undefined : preview.analysis,
           detectedIntent: mode === "sender_original" ? undefined : preview.detectedIntent,
           escalationRisk: mode === "sender_original" ? undefined : preview.escalationRisk,
+          proposedMediated: preview.proposed,
         }),
       });
       const data = (await res.json()) as {
@@ -204,6 +208,14 @@ export function PrivateComposer({
   }
 
   function cancelPreview() {
+    if (preview) {
+      // Abandoning a proposal is a signal too; fire and forget.
+      void roomFetch(roomId, `/api/rooms/${encodeURIComponent(roomId)}/feedback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ participantId, type: "rewrite_discarded", proposed: preview.proposed, mode: translationMode }),
+      }).catch(() => undefined);
+    }
     setPreview(null);
     setEditingPreview(false);
   }

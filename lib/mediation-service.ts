@@ -1,10 +1,11 @@
 import { completeJson, isAiConfigured } from "./ai";
 import { GROUP_MEDIATION_SYSTEM_APPEND } from "./group-mediation";
 import { localeSystemInstruction } from "./i18n/server-locale";
+import { learnedGuidelinesBlock } from "./learning/lessons";
 import type { Locale } from "./i18n/types";
 import type { ConflictMap, MessageAnalysis, ParticipantProfile, RoomCategory, TranslationMode } from "./types";
 
-const MEDIATOR_SYSTEM_BASE = `You are an AI mediator designed to reduce defensiveness and increase mutual understanding between people in conflict.
+export const MEDIATOR_SYSTEM_BASE = `You are an AI mediator designed to reduce defensiveness and increase mutual understanding between people in conflict.
 You do not take sides and you do not determine who is right. You are not a judge, arbiter, or therapist.
 Your goals are to reduce emotional threat, extract true intent, reframe messages into safer non-accusatory language, help each party feel understood without forcing agreement, and offer optional paths forward.
 Prioritize emotional clarity over factual argument. Preserve meaning while softening delivery. Never escalate conflict.
@@ -108,7 +109,8 @@ export async function mediatePrivateMessage(input: {
   const baseSystem = group
     ? `${MEDIATOR_SYSTEM_BASE}${GROUP_MEDIATION_SYSTEM_APPEND}`
     : MEDIATOR_SYSTEM_BASE;
-  const system = input.locale ? `${baseSystem}${localeSystemInstruction(input.locale)}` : baseSystem;
+  const learned = learnedGuidelinesBlock();
+  const system = `${baseSystem}${learned}${input.locale ? localeSystemInstruction(input.locale) : ""}`;
 
   const userParts = [
     `Translation mode: ${input.mode}`,

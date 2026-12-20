@@ -5,6 +5,8 @@ export type ChatMessage = {
   role: ChatRole;
   content: string;
   participant?: "a" | "b";
+  /** Shared-session message that Bridge reworded before it was sent. */
+  mediated?: boolean;
 };
 
 export type DemoPhaseId =

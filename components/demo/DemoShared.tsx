@@ -125,6 +125,9 @@ function DemoMessage({
         >
           {message.content}
         </div>
+        {message.mediated ? (
+          <p className="text-[10px] font-medium text-bridge-sage">✦ Reworded by Bridge</p>
+        ) : null}
       </div>
     );
   }

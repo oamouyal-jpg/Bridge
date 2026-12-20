@@ -34,6 +34,7 @@ export async function POST(
     });
 
     agg.debrief = debrief;
+    agg.room.completedAt ??= new Date().toISOString();
     bumpRoomStatus(agg, "completed");
     saveRoomAggregate(agg);
 

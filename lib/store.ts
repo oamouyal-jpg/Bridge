@@ -44,6 +44,8 @@ export type RoomAggregate = {
   participantTokenHashes?: Record<string, string>;
   /** Stripe checkout session ids already applied, so a replayed verify is a no-op. */
   appliedCheckoutSessions?: string[];
+  /** participantId -> private ratings and follow-up answers. */
+  feedbackByParticipant?: Record<string, import("./types").ParticipantFeedback>;
 };
 
 /**

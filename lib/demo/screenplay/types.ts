@@ -64,6 +64,25 @@ export type ScreenplayStep =
       message: string;
     }
   | {
+      /** Shared session: a raw draft is typed, Bridge shows the rewrite, the rewrite is sent. */
+      type: "rewrite";
+      id: string;
+      durationMs: number;
+      participant: Exclude<ScreenplayParticipantId, "bridge">;
+      raw: string;
+      mediated: string;
+    }
+  | {
+      /** Bridge names the loop the two people are caught in. */
+      type: "pattern";
+      id: string;
+      durationMs: number;
+      title: string;
+      /** Each step leads to the next; the last leads back to the first. */
+      nodes: string[];
+      caption?: string;
+    }
+  | {
       type: "endCard";
       id: string;
       durationMs: number;

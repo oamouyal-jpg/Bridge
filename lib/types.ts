@@ -38,6 +38,22 @@ export type Room = {
   /** True when category is workplace — business pack still requires entitlement */
   isBusiness: boolean;
   entitlements: RoomEntitlements;
+  /** Set when the session summary is generated; the follow-up check-in is timed from here. */
+  completedAt?: string;
+};
+
+/** A reader's private verdict on a rewritten message. Never shown to the sender. */
+export type MessageRating = "helpful" | "missed";
+export type FollowUpOutcome = "better" | "same" | "worse";
+
+/** Per-participant feedback in a room. Private to that participant. */
+export type ParticipantFeedback = {
+  sessionStars?: number;
+  sessionComment?: string;
+  sessionRatedAt?: string;
+  followUp?: { outcome: FollowUpOutcome; note?: string; at: string };
+  /** Abandoned rewrite previews logged so far (capped to keep the learning data honest). */
+  discards?: number;
 };
 
 export type ResolutionGenerationType =
@@ -146,6 +162,10 @@ export type SharedMediatedMessage = {
    *  - "sender_original": sender chose to send their own wording.
    */
   deliveryMode?: "mediated" | "mediated_edited" | "sender_original";
+  /** participantId -> rating. Stripped before sending to clients (see projectRoomForParticipant). */
+  ratings?: Record<string, MessageRating>;
+  /** Client projection only: the viewer's own rating. */
+  myRating?: MessageRating;
 };
 
 export type InsightCardType = "reflection" | "warning" | "goal" | "reframe" | "pattern";
