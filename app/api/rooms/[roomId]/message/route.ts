@@ -1,5 +1,6 @@
+import { isAuthorizedParticipant } from "@/lib/participant-auth";
 import { nanoid } from "nanoid";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { isGroupMediationRoom, rosterDisplayLines } from "@/lib/group-mediation";
 import { getRequestLocale } from "@/lib/i18n/server-locale";
 import { generateInsightCards } from "@/lib/insight-service";
@@ -79,8 +80,8 @@ export async function POST(
 
     const participantId = body.participantId ?? "";
     const content = (body.content ?? "").trim();
-    if (!participantId || !agg.participants.has(participantId)) {
-      return NextResponse.json({ error: "Invalid participant." }, { status: 400 });
+    if (!isAuthorizedParticipant(request, agg, participantId)) {
+      return NextResponse.json({ error: "Invalid participant." }, { status: 403 });
     }
     if (!content) {
       return NextResponse.json({ error: "Message is required." }, { status: 400 });
@@ -93,7 +94,58 @@ export async function POST(
     const participant = agg.participants.get(participantId)!;
     const mode = body.translationMode ?? participant.translationMode;
 
-    const safety = await screenPrivateMessage(content);
+    const profile = agg.profiles.get(participantId);
+    const map = agg.conflictMap;
+    if (!profile || !map) {
+      return NextResponse.json(
+        { error: "Profile or conflict map missing. Complete intake first." },
+        { status: 400 }
+      );
+    }
+
+    const priorContext = (agg.intakeMessages.get(participantId) ?? [])
+      .map((m) => `${m.role}: ${m.content}`)
+      .join("\n");
+
+    const groupRoom = isGroupMediationRoom(agg);
+    const locale = await getRequestLocale();
+
+    const hasOverride = typeof body.overrideMediated === "string" && body.overrideMediated.trim().length > 0;
+    const deliveryMode: "mediated" | "mediated_edited" | "sender_original" =
+      body.deliveryMode ?? (hasOverride ? "mediated_edited" : "mediated");
+    const wantsReality = !body.skipRealityCheck && !body.confirmDespiteReality;
+
+    // The safety screen, the fairness coach and the rewrite are independent
+    // model calls, so start them together and then apply them in priority
+    // order (safety, then coach, then rewrite). Results we end up not needing
+    // are discarded; their rejections are swallowed so they never surface as
+    // unhandled.
+    const safetyP = screenPrivateMessage(content);
+    const realityP = wantsReality
+      ? runRealityCheck(content, priorContext, groupRoom ? "group" : "pair", locale)
+      : undefined;
+    const mediatedP = hasOverride
+      ? undefined
+      : mediatePrivateMessage({
+          raw: content,
+          profile,
+          map,
+          mode,
+          room: groupRoom
+            ? {
+                category: agg.room.category,
+                participantCount: agg.participants.size,
+                senderDisplayName: participant.displayName,
+                senderParticipantId: participantId,
+                rosterMarkdown: rosterDisplayLines(agg),
+              }
+            : undefined,
+          locale,
+        });
+    realityP?.catch(() => undefined);
+    mediatedP?.catch(() => undefined);
+
+    const safety = await safetyP;
     if (!safety.safeToMediate) {
       return NextResponse.json(
         {
@@ -105,23 +157,13 @@ export async function POST(
       );
     }
 
-    const priorContext = (agg.intakeMessages.get(participantId) ?? [])
-      .map((m) => `${m.role}: ${m.content}`)
-      .join("\n");
-
-    const groupRoom = isGroupMediationRoom(agg);
-    const locale = await getRequestLocale();
-
-    if (!body.skipRealityCheck && !body.confirmDespiteReality) {
-      const reality = await runRealityCheck(
-        content,
-        priorContext,
-        groupRoom ? "group" : "pair",
-        locale
-      );
-      const blocking =
-        reality.hasConcern &&
-        (reality.suggestedAction === "revise_before_send" || reality.severity >= 7);
+    let realityNotes: Awaited<ReturnType<typeof runRealityCheck>> | undefined;
+    if (realityP) {
+      const reality = await realityP;
+      // Only interrupt the sender for drafts the mediator can't fix by
+      // rewording (threats, insults, contempt). Ordinary venting goes
+      // straight to the rewrite preview.
+      const blocking = reality.hasConcern && reality.severity >= 7;
       if (blocking) {
         return NextResponse.json({
           ok: true,
@@ -129,30 +171,17 @@ export async function POST(
           realityCheck: reality,
         });
       }
+      if (reality.hasConcern) realityNotes = reality;
     }
 
-    const profile = agg.profiles.get(participantId);
-    const map = agg.conflictMap;
-    if (!profile || !map) {
-      return NextResponse.json(
-        { error: "Profile or conflict map missing. Complete intake first." },
-        { status: 400 }
-      );
-    }
-
-    const hasOverride = typeof body.overrideMediated === "string" && body.overrideMediated.trim().length > 0;
-    const deliveryMode: "mediated" | "mediated_edited" | "sender_original" =
-      body.deliveryMode ?? (hasOverride ? "mediated_edited" : "mediated");
-
-    // Decide whether we need to call the mediator model. We skip it when the
-    // sender has come back from a preview they already approved / edited and
-    // passed the text explicitly.
+    // Skip the mediator when the sender has come back from a preview they
+    // already approved / edited and passed the text explicitly.
     let mediatedText: string;
     let detectedIntent: string | undefined;
     let escalationRisk: number | undefined;
     let analysis: MessageAnalysis | undefined;
 
-    if (hasOverride) {
+    if (hasOverride || !mediatedP) {
       mediatedText = body.overrideMediated!.trim();
       detectedIntent = body.detectedIntent?.trim() || undefined;
       escalationRisk =
@@ -166,22 +195,7 @@ export async function POST(
         analysis = body.analysis;
       }
     } else {
-      const mediated = await mediatePrivateMessage({
-        raw: content,
-        profile,
-        map,
-        mode,
-        room: groupRoom
-          ? {
-              category: agg.room.category,
-              participantCount: agg.participants.size,
-              senderDisplayName: participant.displayName,
-              senderParticipantId: participantId,
-              rosterMarkdown: rosterDisplayLines(agg),
-            }
-          : undefined,
-        locale,
-      });
+      const mediated = await mediatedP;
       mediatedText = mediated.mediatedMessage;
       detectedIntent = mediated.detectedIntent;
       escalationRisk = mediated.escalationRisk;
@@ -194,6 +208,7 @@ export async function POST(
         return NextResponse.json({
           ok: true,
           phase: "preview",
+          realityCheck: realityNotes,
           preview: {
             mediated: mediatedText,
             detectedIntent,
@@ -226,34 +241,50 @@ export async function POST(
     };
     agg.sharedMessages.push(shared);
 
-    const insights = await generateInsightCards({
-      roomId: agg.room.id,
-      participantId,
-      draft: content,
-      profile,
-      map,
-      groupRoom,
-      locale,
-    });
-    agg.insightsByParticipant.set(participantId, insights);
+    // Persist the shared message first so the other side sees it on their
+    // next refresh. The private insight cards and the room risk read are
+    // slower AI calls; they run after the response and are saved on top of
+    // the latest stored room (not this request's copy, which may be stale).
+    saveRoomAggregate(agg);
 
+    const roomId = agg.room.id;
     const participantLabels = Object.fromEntries(
       [...agg.participants.values()].map((p) => [p.id, p.displayName])
     );
-    agg.riskState = await analyzeSafetySignals({
-      sharedMessages: agg.sharedMessages,
-      participantLabels,
-      latestMediated: shared.mediatedContent,
-      participantCount: agg.participants.size,
+    after(async () => {
+      try {
+        const [insights, riskState] = await Promise.all([
+          generateInsightCards({
+            roomId,
+            participantId,
+            draft: content,
+            profile,
+            map,
+            groupRoom,
+            locale,
+          }),
+          analyzeSafetySignals({
+            sharedMessages: agg.sharedMessages,
+            participantLabels,
+            latestMediated: shared.mediatedContent,
+            participantCount: agg.participants.size,
+          }),
+        ]);
+        const latest = getAggregate(roomId);
+        if (!latest) return;
+        latest.insightsByParticipant.set(participantId, insights);
+        latest.riskState = riskState;
+        saveRoomAggregate(latest);
+      } catch (err) {
+        console.error("[bridge] post-send analysis failed", err);
+      }
     });
-
-    saveRoomAggregate(agg);
 
     return NextResponse.json({
       ok: true,
       phase: "mediated",
       sharedMessage: shared,
-      insights,
+      insights: agg.insightsByParticipant.get(participantId) ?? [],
       riskState: agg.riskState,
       mediationMeta: {
         escalationRisk,

@@ -40,6 +40,10 @@ export type RoomAggregate = {
   resolutionOutputs: ResolutionGeneration[];
   latestInsightReport?: AdvancedInsightReport;
   latestPrepare?: PrepareConversationResult;
+  /** participantId -> sha256(token). See lib/participant-auth.ts. Never sent to clients. */
+  participantTokenHashes?: Record<string, string>;
+  /** Stripe checkout session ids already applied, so a replayed verify is a no-op. */
+  appliedCheckoutSessions?: string[];
 };
 
 /**
@@ -76,7 +80,7 @@ function selectStore(): BridgeStore {
       /**
        * Lazy-require the sqlite implementation so local dev / serverless edge
        * builds that never set `BRIDGE_DB_PATH` don't have to load the native
-       * `better-sqlite3` binding at all.
+       * `node:sqlite` module at all.
        */
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const mod = require("./stores/sqlite-store") as typeof import("./stores/sqlite-store");

@@ -6,3 +6,6 @@ out
 *.log
 .DS_Store
 tsconfig.tsbuildinfo
+
+# local SQLite database
+.data/

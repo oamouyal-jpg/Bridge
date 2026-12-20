@@ -1,3 +1,4 @@
+import { isAuthorizedParticipant } from "@/lib/participant-auth";
 import { NextResponse } from "next/server";
 import { getRequestLocale } from "@/lib/i18n/server-locale";
 import { startParticipantIntake } from "@/lib/intake-service";
@@ -15,8 +16,8 @@ export async function POST(
 
     const body = (await request.json()) as { participantId?: string };
     const participantId = body.participantId ?? "";
-    if (!participantId || !agg.participants.has(participantId)) {
-      return NextResponse.json({ error: "Invalid participant." }, { status: 400 });
+    if (!isAuthorizedParticipant(request, agg, participantId)) {
+      return NextResponse.json({ error: "Invalid participant." }, { status: 403 });
     }
 
     if (agg.room.status !== "intake_in_progress") {

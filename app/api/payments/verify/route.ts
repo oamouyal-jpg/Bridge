@@ -39,6 +39,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Room not found." }, { status: 404 });
     }
 
+    const applied = agg.appliedCheckoutSessions ?? [];
+    if (applied.includes(sessionId)) {
+      return NextResponse.json({ ok: true, roomId, productType, alreadyApplied: true });
+    }
+    agg.appliedCheckoutSessions = [...applied, sessionId];
     applyPurchaseUnlock(agg, productType);
 
     return NextResponse.json({ ok: true, roomId, productType });

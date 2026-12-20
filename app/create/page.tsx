@@ -57,12 +57,14 @@ export default function CreateRoomPage() {
         error?: string;
         room?: { id: string };
         participant?: { id: string; displayName: string };
+        token?: string;
       };
       if (!res.ok) throw new Error(data.error ?? "Could not create room.");
       if (!data.room || !data.participant) throw new Error("Invalid response.");
       saveSession(data.room.id, {
         participantId: data.participant.id,
         displayName: data.participant.displayName,
+        token: data.token,
       });
       router.push(`/room/${data.room.id}`);
     } catch (err) {

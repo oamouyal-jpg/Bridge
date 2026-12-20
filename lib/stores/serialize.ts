@@ -42,6 +42,8 @@ export type SerializableAggregate = {
   resolutionOutputs: ResolutionGeneration[];
   latestInsightReport?: AdvancedInsightReport;
   latestPrepare?: PrepareConversationResult;
+  participantTokenHashes?: Record<string, string>;
+  appliedCheckoutSessions?: string[];
 };
 
 export function toSerializable(agg: RoomAggregate): SerializableAggregate {
@@ -62,6 +64,8 @@ export function toSerializable(agg: RoomAggregate): SerializableAggregate {
     resolutionOutputs: agg.resolutionOutputs,
     latestInsightReport: agg.latestInsightReport,
     latestPrepare: agg.latestPrepare,
+    participantTokenHashes: agg.participantTokenHashes,
+    appliedCheckoutSessions: agg.appliedCheckoutSessions,
   };
 }
 
@@ -87,5 +91,7 @@ export function fromSerializable(data: SerializableAggregate): RoomAggregate {
     resolutionOutputs: data.resolutionOutputs ?? [],
     latestInsightReport: data.latestInsightReport,
     latestPrepare: data.latestPrepare,
+    participantTokenHashes: data.participantTokenHashes,
+    appliedCheckoutSessions: data.appliedCheckoutSessions,
   };
 }

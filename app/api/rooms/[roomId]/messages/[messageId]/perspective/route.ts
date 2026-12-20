@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isAuthorizedParticipant } from "@/lib/participant-auth";
 import { getRequestLocale } from "@/lib/i18n/server-locale";
 import { generatePerspectiveBridge } from "@/lib/perspective-bridge-service";
 import { getAggregate, resolveRoomIdFromCode } from "@/lib/room-service";
@@ -17,11 +18,13 @@ export async function POST(
       readerParticipantId?: string;
     };
     const readerId = body.readerParticipantId ?? "";
-    const reader = readerId ? agg.participants.get(readerId) : undefined;
+    const reader = isAuthorizedParticipant(request, agg, readerId)
+      ? agg.participants.get(readerId)
+      : undefined;
     if (!reader) {
       return NextResponse.json(
         { error: "Invalid participant." },
-        { status: 400 }
+        { status: 403 }
       );
     }
 

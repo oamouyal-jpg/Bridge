@@ -1,3 +1,4 @@
+import { isAuthorizedParticipant } from "@/lib/participant-auth";
 import { NextResponse } from "next/server";
 import { isGroupMediationRoom } from "@/lib/group-mediation";
 import { getRequestLocale } from "@/lib/i18n/server-locale";
@@ -22,8 +23,8 @@ export async function POST(
     const participantId = body.participantId ?? "";
     const draft = (body.draft ?? "").trim();
     const kind = body.kind ?? "clearer";
-    if (!participantId || !agg.participants.has(participantId)) {
-      return NextResponse.json({ error: "Invalid participant." }, { status: 400 });
+    if (!isAuthorizedParticipant(request, agg, participantId)) {
+      return NextResponse.json({ error: "Invalid participant." }, { status: 403 });
     }
 
     const profile = agg.profiles.get(participantId);

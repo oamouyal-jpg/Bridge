@@ -26,6 +26,9 @@ const levelStyles: Record<
 };
 
 export function SafetySignalsBanner({ risk }: { risk: RoomRiskState }) {
+  // A low reading is the normal state of a calm conversation; showing a
+  // yellow "escalation" banner for it only alarms people.
+  if (risk.level === "low") return null;
   const st = levelStyles[risk.level];
   const showPrivateGuidance = risk.level === "medium" || risk.level === "high";
 
@@ -56,7 +59,7 @@ export function SafetySignalsBanner({ risk }: { risk: RoomRiskState }) {
             />
           </div>
           <p className="mt-1 text-xs text-bridge-stone">
-            Score {risk.score}/100 · Updated {new Date(risk.lastUpdated).toLocaleString()}
+            Score {risk.score}/100 · Updated {new Date(risk.lastUpdated).toLocaleTimeString(document.documentElement.lang || undefined, { hour: "numeric", minute: "2-digit" })}
           </p>
         </div>
       </div>

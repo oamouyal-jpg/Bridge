@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isAuthorizedParticipant } from "@/lib/participant-auth";
 import { createCheckoutSession } from "@/lib/payments-checkout";
 import type { PaymentProductType } from "@/lib/types";
 import { getAggregate, resolveRoomIdFromCode } from "@/lib/room-service";
@@ -28,8 +29,9 @@ export async function POST(request: Request) {
     if (!roomId || !getAggregate(roomId)) {
       return NextResponse.json({ error: "Room not found." }, { status: 404 });
     }
-    if (!participantId) {
-      return NextResponse.json({ error: "Participant required." }, { status: 400 });
+    const agg = getAggregate(roomId)!;
+    if (!isAuthorizedParticipant(request, agg, participantId)) {
+      return NextResponse.json({ error: "Invalid participant." }, { status: 403 });
     }
 
     const origin =

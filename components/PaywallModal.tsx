@@ -1,5 +1,6 @@
 "use client";
 
+import { roomFetch } from "@/lib/bridge-session";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -60,7 +61,7 @@ export function PaywallModal({
     setBusy(true);
     setErr(null);
     try {
-      const res = await fetch("/api/payments/create-session", {
+      const res = await roomFetch(roomId, "/api/payments/create-session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type: product, roomId, participantId }),

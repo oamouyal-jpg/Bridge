@@ -1,3 +1,4 @@
+import { isAuthorizedParticipant } from "@/lib/participant-auth";
 import { NextResponse } from "next/server";
 import { generateAdvancedInsightReport } from "@/lib/advanced-insight-report-service";
 import { isFreeMode } from "@/lib/free-mode";
@@ -18,8 +19,8 @@ export async function POST(
 
     const body = (await request.json()) as { participantId?: string };
     const participantId = body.participantId ?? "";
-    if (!participantId || !agg.participants.has(participantId)) {
-      return NextResponse.json({ error: "Invalid participant." }, { status: 400 });
+    if (!isAuthorizedParticipant(request, agg, participantId)) {
+      return NextResponse.json({ error: "Invalid participant." }, { status: 403 });
     }
 
     const freeMode = isFreeMode();

@@ -1,3 +1,4 @@
+import { isAuthorizedParticipant } from "@/lib/participant-auth";
 import { NextResponse } from "next/server";
 import { isFreeMode } from "@/lib/free-mode";
 import { getRequestLocale } from "@/lib/i18n/server-locale";
@@ -24,8 +25,8 @@ export async function POST(
     };
     const participantId = body.participantId ?? "";
     const kind = body.kind;
-    if (!participantId || !agg.participants.has(participantId)) {
-      return NextResponse.json({ error: "Invalid participant." }, { status: 400 });
+    if (!isAuthorizedParticipant(request, agg, participantId)) {
+      return NextResponse.json({ error: "Invalid participant." }, { status: 403 });
     }
     if (!kind || !KINDS.includes(kind)) {
       return NextResponse.json({ error: "Invalid kind." }, { status: 400 });

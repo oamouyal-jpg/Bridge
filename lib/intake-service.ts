@@ -267,7 +267,7 @@ export async function respondIntake(
     const turn: IntakeTurnResult = forceDone
       ? {
           message:
-            "Thanks — I have enough to begin mediation. We’ll move carefully from here.",
+            intakeClosingLine(locale),
           enough_information: true,
           signals: MOCK_QUESTION_LADDER[MOCK_QUESTION_LADDER.length - 1].signals,
         }
@@ -312,7 +312,7 @@ export async function respondIntake(
       enough_information: true,
       message:
         normalized.message ||
-        "Thanks — I have enough to begin mediation. We’ll move carefully from here.",
+        intakeClosingLine(locale),
     };
   }
 
@@ -329,14 +329,34 @@ export async function respondIntake(
       ...normalized,
       enough_information: true,
       message:
-        "Thanks — I have enough to begin mediation. We’ll move carefully from here.",
+        intakeClosingLine(locale),
     };
+  }
+
+  // A finished intake must end on a closing line. If the model marked the
+  // intake complete but still asked a question, nobody would ever answer it.
+  if (normalized.enough_information && /[?？؟]\s*$/.test(normalized.message.trim())) {
+    normalized = { ...normalized, message: intakeClosingLine(locale) };
   }
 
   pushMessage(aggregate, participantId, "assistant", normalized.message);
   aggregate.intakeAssistantTurns.set(participantId, assistantTurns(aggregate, participantId));
   saveRoomAggregate(aggregate);
   return normalized;
+}
+
+const INTAKE_CLOSING: Record<string, string> = {
+  en: "Thank you — that helps a lot. I have enough to begin, and we'll go carefully from here.",
+  he: "תודה, זה עוזר מאוד. יש לי מספיק כדי להתחיל, ונתקדם מכאן בזהירות.",
+  fr: "Merci, ça m'aide beaucoup. J'en sais assez pour commencer, et on avancera doucement.",
+  es: "Gracias, eso ayuda mucho. Tengo suficiente para empezar e iremos con cuidado desde aquí.",
+  zh: "谢谢，这很有帮助。我已经了解得足够开始了，我们会从这里慢慢来。",
+  ar: "شكرًا، هذا يساعد كثيرًا. لديّ ما يكفي للبدء، وسنمضي بهدوء من هنا.",
+  ja: "ありがとうございます。とても参考になりました。始めるのに十分なので、ここから丁寧に進めていきましょう。",
+};
+
+function intakeClosingLine(locale?: Locale): string {
+  return INTAKE_CLOSING[locale ?? "en"] ?? INTAKE_CLOSING.en;
 }
 
 function normalizeForDedupe(s: string): string {

@@ -1,9 +1,11 @@
 "use client";
 
+import { roomFetch } from "@/lib/bridge-session";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
+import { localeToHtmlLang } from "@/lib/i18n";
 import { formatTime } from "@/lib/utils";
 import type { Participant, SharedMediatedMessage } from "@/lib/types";
 
@@ -24,7 +26,7 @@ export function SharedThread({
   messages: SharedMediatedMessage[];
   participants: Participant[];
 }) {
-  const { t } = useBridgeLocale();
+  const { t, locale } = useBridgeLocale();
   const names = Object.fromEntries(participants.map((p) => [p.id, p.displayName]));
 
   // Per-message perspective state: messageId → result | "loading" | error.
@@ -38,7 +40,7 @@ export function SharedThread({
     if (perspectives[messageId]?.status === "ready") return;
     setPerspectives((prev) => ({ ...prev, [messageId]: { status: "loading" } }));
     try {
-      const res = await fetch(
+      const res = await roomFetch(roomId, 
         `/api/rooms/${encodeURIComponent(roomId)}/messages/${encodeURIComponent(messageId)}/perspective`,
         {
           method: "POST",
@@ -106,7 +108,7 @@ export function SharedThread({
                   <span className="font-medium text-bridge-ink">
                     From {names[m.sourceParticipantId] ?? "Participant"}
                   </span>
-                  <span>{formatTime(m.createdAt)}</span>
+                  <span>{formatTime(m.createdAt, localeToHtmlLang(locale))}</span>
                 </div>
                 <p className="text-sm leading-relaxed text-bridge-ink">{m.mediatedContent}</p>
                 <div className="flex flex-wrap items-center gap-2 text-[11px]">

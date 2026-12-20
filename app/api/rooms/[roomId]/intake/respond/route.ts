@@ -1,3 +1,4 @@
+import { isAuthorizedParticipant } from "@/lib/participant-auth";
 import { NextResponse } from "next/server";
 import { buildConflictMap } from "@/lib/conflict-map-service";
 import { getRequestLocale } from "@/lib/i18n/server-locale";
@@ -18,8 +19,8 @@ export async function POST(
     const body = (await request.json()) as { participantId?: string; message?: string };
     const participantId = body.participantId ?? "";
     const message = (body.message ?? "").trim();
-    if (!participantId || !agg.participants.has(participantId)) {
-      return NextResponse.json({ error: "Invalid participant." }, { status: 400 });
+    if (!isAuthorizedParticipant(request, agg, participantId)) {
+      return NextResponse.json({ error: "Invalid participant." }, { status: 403 });
     }
     if (!message) {
       return NextResponse.json({ error: "Message is required." }, { status: 400 });

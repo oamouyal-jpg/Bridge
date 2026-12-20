@@ -11,7 +11,7 @@ import { RoomJoinToasts, type RoomJoinToast } from "@/components/RoomJoinToasts"
 import { SharedThread } from "@/components/SharedThread";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { loadSession, type BridgeSession } from "@/lib/bridge-session";
+import { clearSession, loadSession, roomFetch, type BridgeSession } from "@/lib/bridge-session";
 import { MonetizationPanel } from "@/components/MonetizationPanel";
 import { PaywallModal } from "@/components/PaywallModal";
 import { SafetySignalsBanner } from "@/components/SafetySignalsBanner";
@@ -87,11 +87,19 @@ export default function RoomPage() {
 
   const refresh = useCallback(async () => {
     if (!session) return;
-    const res = await fetch(
+    const res = await roomFetch(rawId,
       `/api/rooms/${encodeURIComponent(rawId)}?participantId=${encodeURIComponent(session.participantId)}`,
       { cache: "no-store" }
     );
-    const json = (await res.json()) as RoomPayload & { error?: string };
+    const json = (await res.json()) as RoomPayload & { error?: string; code?: string };
+    if (res.status === 403 && json.code === "NOT_PARTICIPANT") {
+      // This device's saved seat is no longer valid: fall back to the
+      // "you're not in this room yet" screen instead of a raw error.
+      clearSession(rawId);
+      setSession(null);
+      setData(null);
+      return;
+    }
     if (!res.ok) throw new Error(json.error ?? "Could not load room.");
     setData(json);
   }, [rawId, session]);
@@ -298,7 +306,7 @@ export default function RoomPage() {
     msgsLeft !== null && msgsLeft !== undefined && msgsLeft <= 0 && !entitlements.unlimitedMessages;
 
   async function beginMediation() {
-    const res = await fetch(`/api/rooms/${encodeURIComponent(rawId)}/begin`, { method: "POST" });
+    const res = await roomFetch(rawId, `/api/rooms/${encodeURIComponent(rawId)}/begin`, { method: "POST" });
     if (!res.ok) {
       const j = (await res.json()) as { error?: string };
       throw new Error(j.error ?? "Could not begin.");
@@ -307,7 +315,7 @@ export default function RoomPage() {
   }
 
   async function generateSummary() {
-    const res = await fetch(`/api/rooms/${encodeURIComponent(rawId)}/summary`, {
+    const res = await roomFetch(rawId, `/api/rooms/${encodeURIComponent(rawId)}/summary`, {
       method: "POST",
     });
     if (!res.ok) {
@@ -496,7 +504,15 @@ export default function RoomPage() {
             </CardContent>
           </Card>
 
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          {/* Two columns only while the options sidebar is open; otherwise the
+              chat is a single centered column instead of 2/3 width + a blank third. */}
+          <div
+            className={
+              showOptions
+                ? "grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+                : "mx-auto grid w-full max-w-3xl gap-4"
+            }
+          >
             {/* Main column: thread first, composer below. Classic chat ordering. */}
             <div className="order-1 space-y-4">
               <SharedThread

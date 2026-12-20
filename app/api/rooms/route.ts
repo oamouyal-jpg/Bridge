@@ -16,13 +16,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Display name is required." }, { status: 400 });
     }
     const category = body.category ?? "other";
-    const { room, participant } = createRoom({
+    const { room, participant, token } = createRoom({
       title: title || "Conversation",
       displayName,
       category,
       maxParticipants: body.maxParticipants,
     });
-    return NextResponse.json({ room, participant });
+    return NextResponse.json({ room, participant, token });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Could not create room.";
     return NextResponse.json({ error: msg }, { status: 500 });

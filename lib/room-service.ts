@@ -1,3 +1,4 @@
+import { issueParticipantToken } from "./participant-auth";
 import { nanoid } from "nanoid";
 import { defaultEntitlements, migrateMonetizationFields } from "@/lib/entitlements";
 import { clampMaxParticipants } from "@/lib/room-capacity";
@@ -38,7 +39,7 @@ export function createRoom(input: {
   displayName: string;
   category: RoomCategory;
   maxParticipants?: unknown;
-}): { room: Room; participant: Participant; aggregate: RoomAggregate } {
+}): { room: Room; participant: Participant; aggregate: RoomAggregate; token: string } {
   const roomId = nanoid(12);
   const inviteCode = uniqueInviteCode();
   const ts = nowIso();
@@ -70,19 +71,20 @@ export function createRoom(input: {
 
   const aggregate = registerNewRoom(room);
   aggregate.participants.set(participantId, participant);
+  const token = issueParticipantToken(aggregate, participantId);
   saveRoomAggregate(aggregate);
 
   console.log(
     `[bridge] room created id=${roomId} inviteCode=${inviteCode} category=${input.category}`
   );
 
-  return { room, participant, aggregate };
+  return { room, participant, aggregate, token };
 }
 
 export function joinRoom(input: {
   inviteCode: string;
   displayName: string;
-}): { room: Room; participant: Participant; aggregate: RoomAggregate } {
+}): { room: Room; participant: Participant; aggregate: RoomAggregate; token: string } {
   /**
    * Users share whatever URL is in front of them, which is almost always the
    * /room/<roomId> URL from the host's address bar. So accept either form
@@ -132,9 +134,10 @@ export function joinRoom(input: {
   aggregate.room.participantIds = [...aggregate.room.participantIds, participantId];
   aggregate.room.status = "intake_in_progress";
   aggregate.room.updatedAt = ts;
+  const token = issueParticipantToken(aggregate, participantId);
   saveRoomAggregate(aggregate);
 
-  return { room: aggregate.room, participant, aggregate };
+  return { room: aggregate.room, participant, aggregate, token };
 }
 
 /** Legacy rooms: host could not start intake until someone joined — move solo rooms straight to intake. */

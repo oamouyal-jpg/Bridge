@@ -1,4 +1,4 @@
-import Database from "better-sqlite3";
+import { DatabaseSync } from "node:sqlite";
 import { existsSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import type { Room } from "../types";
@@ -21,14 +21,15 @@ import { fromSerializable, toSerializable, type SerializableAggregate } from "./
  *   - If this ever outgrows SQLite, we swap to Postgres and mirror this same
  *     shape into a `jsonb` column as a stepping stone.
  *
- * Concurrency: `better-sqlite3` is synchronous. Writes are serialized by the
+ * Uses Node's built-in `node:sqlite` (Node >= 22.13), so nothing native has
+ * to compile on install.
+ *
+ * Concurrency: `node:sqlite` is synchronous. Writes are serialized by the
  * single-threaded Node event loop inside one process. We additionally enable
  * WAL mode so read queries don't block the writer.
  */
 
-type Ctor = new (path: string, opts?: Database.Options) => Database.Database;
-
-function openDb(path: string): Database.Database {
+function openDb(path: string): DatabaseSync {
   const dir = dirname(path);
   if (!existsSync(dir)) {
     try {
@@ -51,11 +52,8 @@ function openDb(path: string): Database.Database {
       throw err;
     }
   }
-  const DB = Database as unknown as Ctor;
-  const db = new DB(path);
-  db.pragma("journal_mode = WAL");
-  db.pragma("synchronous = NORMAL");
-  db.pragma("foreign_keys = ON");
+  const db = new DatabaseSync(path);
+  db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON;");
   db.exec(`
     CREATE TABLE IF NOT EXISTS rooms (
       room_id      TEXT PRIMARY KEY,
@@ -92,14 +90,13 @@ function emptyAggregate(room: Room): RoomAggregate {
 export function createSqliteStore(dbPath: string): BridgeStore {
   const db = openDb(dbPath);
 
-  const selectById = db.prepare<{ room_id: string }, { data: string }>(
+  const selectById = db.prepare(
     "SELECT data FROM rooms WHERE room_id = @room_id"
   );
-  const selectIdByCode = db.prepare<
-    { invite_code: string },
-    { room_id: string }
-  >("SELECT room_id FROM rooms WHERE invite_code = @invite_code");
-  const codeExists = db.prepare<{ invite_code: string }, { one: number }>(
+  const selectIdByCode = db.prepare(
+    "SELECT room_id FROM rooms WHERE invite_code = @invite_code"
+  );
+  const codeExists = db.prepare(
     "SELECT 1 AS one FROM rooms WHERE invite_code = @invite_code"
   );
   const upsert = db.prepare(`
@@ -112,7 +109,7 @@ export function createSqliteStore(dbPath: string): BridgeStore {
   `);
 
   function readAggregate(roomId: string): RoomAggregate | undefined {
-    const row = selectById.get({ room_id: roomId });
+    const row = selectById.get({ room_id: roomId }) as { data: string } | undefined;
     if (!row) return undefined;
     try {
       const parsed = JSON.parse(row.data) as SerializableAggregate;
@@ -151,7 +148,9 @@ export function createSqliteStore(dbPath: string): BridgeStore {
     },
 
     resolveRoomIdFromInviteCode(codeLower) {
-      const row = selectIdByCode.get({ invite_code: codeLower });
+      const row = selectIdByCode.get({ invite_code: codeLower }) as
+        | { room_id: string }
+        | undefined;
       return row?.room_id;
     },
 

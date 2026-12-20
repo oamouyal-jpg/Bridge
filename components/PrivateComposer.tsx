@@ -1,5 +1,6 @@
 "use client";
 
+import { roomFetch } from "@/lib/bridge-session";
 import { Mic } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -47,6 +48,8 @@ export function PrivateComposer({
   const [error, setError] = useState<string | null>(null);
   const [reality, setReality] = useState<RealityCheckResult | null>(null);
   const [preview, setPreview] = useState<PreviewData | null>(null);
+  /** Non-blocking coach notes returned alongside a preview. */
+  const [notes, setNotes] = useState<RealityCheckResult["flags"]>([]);
   const [editingPreview, setEditingPreview] = useState(false);
   const voiceRef = useRef<VoiceInputHandle | null>(null);
 
@@ -54,7 +57,7 @@ export function PrivateComposer({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/rooms/${encodeURIComponent(roomId)}/rewrite`, {
+      const res = await roomFetch(roomId, `/api/rooms/${encodeURIComponent(roomId)}/rewrite`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ participantId, draft, kind }),
@@ -81,7 +84,7 @@ export function PrivateComposer({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/rooms/${encodeURIComponent(roomId)}/message`, {
+      const res = await roomFetch(roomId, `/api/rooms/${encodeURIComponent(roomId)}/message`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -127,6 +130,7 @@ export function PrivateComposer({
 
       if (data.phase === "preview" && data.preview) {
         setReality(null);
+        setNotes(data.realityCheck?.hasConcern ? data.realityCheck.flags : []);
         setPreview({
           originalDraft: text,
           mediated: data.preview.mediated,
@@ -158,7 +162,7 @@ export function PrivateComposer({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/rooms/${encodeURIComponent(roomId)}/message`, {
+      const res = await roomFetch(roomId, `/api/rooms/${encodeURIComponent(roomId)}/message`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -234,6 +238,14 @@ export function PrivateComposer({
             className="min-h-[140px] lg:min-h-[160px] lg:flex-1"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              // Longer, considered messages: plain Enter is a new line,
+              // Ctrl/Cmd+Enter asks for the rewrite preview.
+              if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !busy && draft.trim()) {
+                e.preventDefault();
+                void requestPreview(false);
+              }
+            }}
             placeholder={t.composer.draftPlaceholder}
             disabled={busy || disabled || messageBlocked || Boolean(preview)}
           />
@@ -326,6 +338,17 @@ export function PrivateComposer({
                 <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-bridge-ink">
                   {preview.mediated}
                 </p>
+              )}
+
+              {notes.length > 0 && (
+                <ul className="mt-3 space-y-1 rounded-xl border border-amber-200/70 bg-amber-50/70 px-3 py-2 text-xs text-amber-950">
+                  {notes.map((n, i) => (
+                    <li key={i}>
+                      <span className="font-medium">{n.title}</span>
+                      {n.body ? <> — {n.body}</> : null}
+                    </li>
+                  ))}
+                </ul>
               )}
 
               {(preview.detectedIntent || typeof preview.escalationRisk === "number") && (

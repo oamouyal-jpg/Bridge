@@ -1,5 +1,6 @@
 "use client";
 
+import { roomFetch } from "@/lib/bridge-session";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -51,7 +52,7 @@ export function MonetizationPanel({
   const [err, setErr] = useState<string | null>(null);
 
   async function postJson<T>(url: string, body: object): Promise<{ res: Response; data: T }> {
-    const res = await fetch(url, {
+    const res = await roomFetch(roomId, url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ participantId, ...body }),

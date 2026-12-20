@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireParticipant } from "@/lib/participant-auth";
 import { getRequestLocale } from "@/lib/i18n/server-locale";
 import { getAggregate, resolveRoomIdFromCode, bumpRoomStatus } from "@/lib/room-service";
 import { generateSessionDebrief } from "@/lib/summary-service";
@@ -13,6 +14,8 @@ export async function POST(
     const id = resolveRoomIdFromCode(raw) ?? raw;
     const agg = getAggregate(id);
     if (!agg) return NextResponse.json({ error: "Room not found." }, { status: 404 });
+    const auth = requireParticipant(request, agg);
+    if (!auth.ok) return auth.response;
 
     const map = agg.conflictMap;
     if (!map) {

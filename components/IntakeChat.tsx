@@ -1,5 +1,6 @@
 "use client";
 
+import { roomFetch } from "@/lib/bridge-session";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -50,7 +51,7 @@ export function IntakeChat({
     (async () => {
       try {
         setBusy(true);
-        const res = await fetch(`/api/rooms/${encodeURIComponent(roomId)}/intake/start`, {
+        const res = await roomFetch(roomId, `/api/rooms/${encodeURIComponent(roomId)}/intake/start`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ participantId }),
@@ -83,7 +84,7 @@ export function IntakeChat({
     // few turns whenever room polling had a transient error.
     let submitted = false;
     try {
-      const res = await fetch(`/api/rooms/${encodeURIComponent(roomId)}/intake/respond`, {
+      const res = await roomFetch(roomId, `/api/rooms/${encodeURIComponent(roomId)}/intake/respond`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ participantId, message: text }),
@@ -142,6 +143,15 @@ export function IntakeChat({
             className="min-h-[80px] sm:min-h-[140px] sm:flex-1"
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              // Chat-style: Enter sends, Shift+Enter adds a line. Skip while an
+              // IME (Chinese/Japanese input) is composing.
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                if (!busy && input.trim()) void send();
+              }
+            }}
+            enterKeyHint="send"
             placeholder={t.intakeChat.placeholder}
             disabled={busy}
           />

@@ -13,11 +13,11 @@ export async function POST(
     if (!displayName) {
       return NextResponse.json({ error: "Display name is required." }, { status: 400 });
     }
-    const { room, participant } = joinRoom({
+    const { room, participant, token } = joinRoom({
       inviteCode: codeOrId,
       displayName,
     });
-    return NextResponse.json({ room, participant });
+    return NextResponse.json({ room, participant, token });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Could not join.";
     const status = msg.includes("already") || msg.includes("full") ? 409 : 400;

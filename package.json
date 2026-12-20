@@ -2,6 +2,9 @@
   "name": "bridge",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "clean": "node scripts/clean-next.cjs",
     "dev": "next dev",
@@ -16,12 +19,11 @@
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.1.2",
-    "better-sqlite3": "^12.9.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.468.0",
     "nanoid": "^5.0.9",
-    "next": "15.2.9",
+    "next": "^15.5.31",
     "openai": "^4.77.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -30,13 +32,12 @@
     "zustand": "^5.0.3"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "autoprefixer": "^10.4.20",
     "eslint": "^9.0.0",
-    "eslint-config-next": "15.2.9",
+    "eslint-config-next": "^15.5.31",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.16",
     "typescript": "^5.7.0"
