@@ -161,6 +161,7 @@ export const fr: BridgeMessages = {
   },
   room: {
     loading: "Ouverture de votre salle…",
+    steps: { private: "Échange privé", shared: "Conversation partagée", summary: "Synthèse" },
     noSessionBody1:
       "Pour protéger votre vie privée, cette salle s'ouvre sur l'appareil sur lequel vous l'avez créée ou rejointe.",
     noSessionBody2:
@@ -219,6 +220,9 @@ export const fr: BridgeMessages = {
       begin: "Commencer la médiation",
     },
     sharedSession: {
+      endConfirm: "Cela met fin à la conversation partagée pour tout le monde et crée la synthèse. Continuer ?",
+      endConfirmYes: "Terminer et résumer",
+      endConfirmNo: "Continuer à échanger",
       title: "Vous êtes dans le chat partagé",
       subtitle:
         "Écrivez ce que vous voulez dire. On le reformule pour que ça passe mieux, puis vous choisissez ce qui part.",
@@ -253,6 +257,7 @@ export const fr: BridgeMessages = {
     sending: "Envoi…",
   },
   composer: {
+    tone: {label: "Ton", softened: "Adouci", softenedHint: "Moins de tension, plus d'espace", direct: "Direct", directHint: "Clair et respectueux", honest: "Sincère", honestHint: "Émotionnellement vrai, toujours sûr"},
     header: "Composeur privé",
     typeOrSpeak: "Écrire ou parler",
     blurb:
@@ -288,6 +293,7 @@ export const fr: BridgeMessages = {
     intensityLabel: "Intensité",
   },
   sharedThread: {
+    you: "Vous",
     heading: "Fil de médiation partagé",
     emptyBody:
       "Les messages médiés apparaîtront ici — calmes, lisibles, traduits pour la compréhension.",

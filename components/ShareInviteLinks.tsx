@@ -10,216 +10,143 @@ import {
   joinRoomUrl,
   whatsAppShareUrl,
 } from "@/lib/share-links";
-import { Copy, Mail, MessageCircle, Share2 } from "lucide-react";
+import { Check, Copy, Mail, MessageCircle, Share2 } from "lucide-react";
+import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 
 type Props = {
   inviteCode: string;
   roomTitle?: string;
   maxParticipants?: number;
-  /** Compact = icon row; full = labels (default in waiting room) */
+  /** Compact = icon row; full = labelled buttons. */
   variant?: "full" | "compact";
 };
 
+/**
+ * Invite panel: the join link with one obvious "Copy link" action, the short
+ * code, and one-tap sharing to WhatsApp / email / Facebook / the OS share sheet.
+ */
 export function ShareInviteLinks({
   inviteCode,
   roomTitle,
   maxParticipants,
   variant = "full",
 }: Props) {
+  const { t } = useBridgeLocale();
   const [origin, setOrigin] = useState(
     () => process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ?? ""
   );
-  const [copied, setCopied] = useState<"link" | "ig" | "code" | null>(null);
-  const [copyError, setCopyError] = useState<string | null>(null);
+  const [copied, setCopied] = useState<"link" | "code" | null>(null);
+  const [copyError, setCopyError] = useState(false);
+  const [canNativeShare, setCanNativeShare] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      setOrigin(window.location.origin);
-    }
+    setOrigin(window.location.origin);
+    setCanNativeShare(typeof navigator.share === "function");
   }, []);
 
-  const joinUrl = useMemo(() => {
-    if (!origin) return "";
-    return joinRoomUrl(origin, inviteCode);
-  }, [origin, inviteCode]);
+  const joinUrl = useMemo(() => (origin ? joinRoomUrl(origin, inviteCode) : ""), [origin, inviteCode]);
 
   const message = useMemo(
     () => inviteShareMessage({ joinUrl, inviteCode, roomTitle, maxParticipants }),
     [joinUrl, inviteCode, roomTitle, maxParticipants]
   );
 
-  async function copy(text: string, kind: "link" | "ig" | "code") {
-    setCopyError(null);
-    const ok = await copyToClipboard(text);
-    if (ok) {
+  async function copy(text: string, kind: "link" | "code") {
+    setCopyError(false);
+    if (await copyToClipboard(text)) {
       setCopied(kind);
       window.setTimeout(() => setCopied(null), 2500);
     } else {
-      setCopyError(
-        "Couldn’t copy automatically — select the link or code below and copy it manually."
-      );
+      setCopyError(true);
     }
   }
-
-  const canNativeShare =
-    typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   async function nativeShare() {
-    if (!canNativeShare || !joinUrl) return;
     try {
-      await navigator.share({
-        title: "Join me on Bridge — talk safe",
-        text: message,
-        url: joinUrl,
-      });
+      await navigator.share({ title: "Bridge", text: message, url: joinUrl });
     } catch {
-      /* user cancelled or error */
+      /* user cancelled */
     }
   }
 
-  if (!joinUrl) {
-    return (
-      <p className="text-xs text-bridge-stone">Preparing share links…</p>
-    );
-  }
+  if (!joinUrl) return null;
 
-  const btnClass =
-    variant === "compact"
-      ? "h-9 w-9 shrink-0 rounded-full p-0"
-      : "justify-start gap-2 rounded-xl";
+  const compact = variant === "compact";
+  const shareBtn = compact ? "h-9 w-9 p-0" : "flex-1 sm:flex-none";
 
   return (
     <div className="space-y-3">
-      <p className="text-xs font-medium uppercase tracking-wide text-bridge-sageMuted">
-        Send a link
-      </p>
-      <div className="rounded-xl border border-bridge-mist bg-bridge-cream/40 p-4 text-xs">
-        <p className="font-medium uppercase tracking-wide text-bridge-sageMuted">
-          Join link
-        </p>
-        <button
-          type="button"
-          onClick={() => void copy(joinUrl, "link")}
-          className="mt-1 block w-full select-all break-all text-left font-mono text-sm font-medium text-bridge-ink underline underline-offset-4 hover:text-bridge-sage"
-          aria-label="Copy join link"
-          title="Tap to copy — opens Bridge in any browser"
-        >
-          {joinUrl}
-        </button>
-        <p className="mt-3 text-[11px] font-medium uppercase tracking-wide text-bridge-sageMuted">
-          Or share the short code
-        </p>
+      <div className="flex items-stretch gap-2">
+        <input
+          readOnly
+          value={joinUrl}
+          onFocus={(e) => e.currentTarget.select()}
+          aria-label={t.room.intake.linkLabel}
+          className="h-10 min-w-0 flex-1 rounded-lg border border-bridge-mist bg-bridge-cream px-3 font-mono text-xs text-bridge-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bridge-sage/25"
+          dir="ltr"
+        />
+        <Button type="button" variant="brand" className="h-10 shrink-0" onClick={() => void copy(joinUrl, "link")}>
+          {copied === "link" ? <Check aria-hidden /> : <Copy aria-hidden />}
+          <span>{copied === "link" ? t.room.header.copied : t.share.copyLink}</span>
+        </Button>
+      </div>
+
+      <p className="flex items-center gap-2 text-xs text-bridge-stone">
+        {t.room.intake.codeLabel}
         <button
           type="button"
           onClick={() => void copy(inviteCode, "code")}
-          className="mt-1 block select-all text-left font-mono text-lg tracking-wide text-bridge-ink underline-offset-4 hover:underline"
-          aria-label="Copy invite code"
+          className="rounded-md border border-bridge-mist bg-white px-2 py-0.5 font-mono text-sm font-semibold tracking-wider text-bridge-ink hover:bg-bridge-sand/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-bridge-sage"
+          aria-label={`${t.room.header.copyAriaPrefix} ${inviteCode}`}
+          title={t.room.header.copyTitle}
+          dir="ltr"
         >
           {inviteCode}
         </button>
-      </div>
-      <div
-        className={
-          variant === "compact"
-            ? "flex flex-wrap items-center gap-2"
-            : "flex flex-col gap-2 sm:flex-row sm:flex-wrap"
-        }
-      >
-        <Button
-          type="button"
-          variant="secondary"
-          size={variant === "compact" ? "icon" : "default"}
-          className={btnClass}
-          asChild
-        >
-          <a href={whatsAppShareUrl(message)} target="_blank" rel="noopener noreferrer">
-            <MessageCircle className="h-4 w-4" aria-hidden />
-            {variant === "full" && <span>WhatsApp</span>}
+        {copied === "code" && <span className="text-bridge-sage">{t.room.header.copied}</span>}
+      </p>
+
+      <div className="flex flex-wrap gap-2">
+        <Button variant="secondary" size={compact ? "icon" : "sm"} className={shareBtn} asChild>
+          <a href={whatsAppShareUrl(message)} target="_blank" rel="noopener noreferrer" aria-label={t.share.whatsapp}>
+            <MessageCircle aria-hidden />
+            {!compact && <span>{t.share.whatsapp}</span>}
           </a>
         </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          size={variant === "compact" ? "icon" : "default"}
-          className={btnClass}
-          asChild
-        >
-          <a href={facebookShareUrl(joinUrl)} target="_blank" rel="noopener noreferrer">
-            <span className="text-[11px] font-bold" aria-hidden>
+        <Button variant="secondary" size={compact ? "icon" : "sm"} className={shareBtn} asChild>
+          <a href={emailShareUrl("Bridge", `${message}\n\n`)} aria-label={t.share.email}>
+            <Mail aria-hidden />
+            {!compact && <span>{t.share.email}</span>}
+          </a>
+        </Button>
+        <Button variant="secondary" size={compact ? "icon" : "sm"} className={shareBtn} asChild>
+          <a href={facebookShareUrl(joinUrl)} target="_blank" rel="noopener noreferrer" aria-label={t.share.facebook}>
+            <span className="text-sm font-bold leading-none" aria-hidden>
               f
             </span>
-            {variant === "full" && <span>Facebook</span>}
+            {!compact && <span>{t.share.facebook}</span>}
           </a>
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          size={variant === "compact" ? "icon" : "default"}
-          className={btnClass}
-          asChild
-        >
-          <a
-            href={emailShareUrl(
-              "Join me on Bridge — talk safe",
-              `${message}\n\n`
-            )}
-          >
-            <Mail className="h-4 w-4" aria-hidden />
-            {variant === "full" && <span>Email</span>}
-          </a>
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          size={variant === "compact" ? "icon" : "default"}
-          className={btnClass}
-          onClick={() => void copy(message, "ig")}
-          title="Instagram has no share button — copies message to paste in DM or story"
-        >
-          <span className="text-[11px] font-semibold" aria-hidden>
-            IG
-          </span>
-          {variant === "full" && <span>Instagram (copy)</span>}
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          size={variant === "compact" ? "icon" : "default"}
-          className={btnClass}
-          onClick={() => void copy(joinUrl, "link")}
-        >
-          <Copy className="h-4 w-4" aria-hidden />
-          {variant === "full" && <span>Copy link</span>}
         </Button>
         {canNativeShare && (
           <Button
             type="button"
-            variant="outline"
-            size={variant === "compact" ? "icon" : "default"}
-            className={btnClass}
+            variant="secondary"
+            size={compact ? "icon" : "sm"}
+            className={shareBtn}
             onClick={() => void nativeShare()}
+            aria-label={t.share.shareNative}
           >
-            <Share2 className="h-4 w-4" aria-hidden />
-            {variant === "full" && <span>More…</span>}
+            <Share2 aria-hidden />
+            {!compact && <span>{t.share.shareNative}</span>}
           </Button>
         )}
       </div>
-      {copied === "ig" && (
-        <p className="text-xs text-bridge-sage">Copied — paste into Instagram DM or a story link sticker.</p>
-      )}
-      {copied === "link" && (
-        <p className="text-xs text-bridge-sage">Join link copied.</p>
-      )}
-      {copied === "code" && (
-        <p className="text-xs text-bridge-sage">Invite code copied.</p>
-      )}
+
       {copyError && (
-        <p className="text-xs text-red-700">{copyError}</p>
+        <p className="text-xs text-red-700" role="alert">
+          {t.room.header.copyBlocked}
+        </p>
       )}
-      <p className="text-[11px] leading-relaxed text-bridge-stone">
-        Link opens the join page with the code pre-filled. Your invite text also includes a link to
-        get Bridge on your phone (app store or browser).
-      </p>
     </div>
   );
 }

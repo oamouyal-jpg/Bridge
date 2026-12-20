@@ -32,6 +32,17 @@ import type {
   SessionDebrief,
 } from "@/lib/types";
 import { useRoomUiStore } from "@/stores/room-ui-store";
+import {
+  CheckCircle2,
+  Clock,
+  FileText,
+  Loader2,
+  Lock,
+  MessagesSquare,
+  SlidersHorizontal,
+  UserPlus,
+  Users,
+} from "lucide-react";
 import { WarmPageFrame } from "@/components/WarmPageFrame";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 
@@ -77,6 +88,8 @@ export default function RoomPage() {
    * Start null on both sides, then resolve after mount.
    */
   const [session, setSession] = useState<BridgeSession | null>(null);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [ending, setEnding] = useState(false);
   const [sessionReady, setSessionReady] = useState(false);
   useEffect(() => {
     setSession(loadSession(rawId));
@@ -230,10 +243,7 @@ export default function RoomPage() {
     return (
       <WarmPageFrame contentVeil="solid">
         <main className="flex min-h-svh flex-col items-center justify-center gap-3 px-4 py-20 text-center text-sm text-bridge-stone">
-          <span
-            className="inline-block h-9 w-9 animate-pulse rounded-full bg-bridge-peach/50 ring-4 ring-bridge-sage/15 motion-reduce:animate-none"
-            aria-hidden
-          />
+          <Loader2 className="h-6 w-6 animate-spin text-bridge-sage motion-reduce:animate-none" aria-hidden />
           <p>{t.room.loading}</p>
         </main>
       </WarmPageFrame>
@@ -252,11 +262,14 @@ export default function RoomPage() {
     return (
       <WarmPageFrame contentVeil="solid">
         <main className="min-h-svh px-4 py-16">
-          <Card className="mx-auto max-w-lg border-bridge-mist shadow-lg">
-            <CardContent className="space-y-4 p-6 text-sm leading-relaxed text-bridge-stone">
-              <p className="text-bridge-ink">{t.room.noSessionBody1}</p>
+          <Card className="mx-auto max-w-lg shadow-bridge-lift">
+            <CardContent className="space-y-4 p-6 text-sm leading-relaxed text-bridge-stone sm:p-8">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-bridge-honey text-bridge-sage">
+                <Lock className="h-5 w-5" aria-hidden />
+              </span>
+              <p className="text-base font-medium text-bridge-ink">{t.room.noSessionBody1}</p>
               <p>{t.room.noSessionBody2}</p>
-              <Button asChild className="rounded-full">
+              <Button asChild>
                 <Link href={joinHref}>{t.room.noSessionButton}</Link>
               </Button>
             </CardContent>
@@ -345,57 +358,93 @@ export default function RoomPage() {
       )}
 
       {room.status === "intake_in_progress" && (
-        <div className="mx-auto max-w-2xl px-4 py-8">
-          {participants.length === 1 ? (
-            <div className="mb-4 space-y-3 rounded-2xl border border-bridge-sage/25 bg-gradient-to-br from-bridge-honey to-white p-5 text-sm text-bridge-ink shadow-sm">
-              <p className="font-medium">{t.room.intake.soloHeading}</p>
-              <p className="leading-relaxed text-bridge-stone">{t.room.intake.soloBody1}</p>
-              <p className="leading-relaxed text-bridge-stone">{t.room.intake.soloBody2}</p>
-            </div>
-          ) : participants.length < joinCap ? (
-            <div className="mb-4 space-y-2 rounded-2xl border border-bridge-sage/20 bg-gradient-to-br from-bridge-honey/80 to-white p-5 text-sm leading-relaxed text-bridge-ink shadow-sm">
-              <p className="font-medium">
-                {t.room.intake.partialHeading
-                  .replace("{n}", String(participants.length))
-                  .replace("{cap}", String(joinCap))}
-              </p>
-              <p className="text-bridge-stone">{t.room.intake.partialBody}</p>
-            </div>
-          ) : (
-            <div className="mb-4 space-y-2 rounded-2xl border border-bridge-mist bg-white p-5 text-sm leading-relaxed text-bridge-stone shadow-sm">
-              <p className="font-medium text-bridge-ink">
-                {joinCap <= 2 ? t.room.intake.readyHeadingPair : t.room.intake.readyHeadingGroup}
-              </p>
-              <p>
-                {t.room.intake.readyBody1}
-                <strong className="font-medium text-bridge-ink">
-                  {t.room.intake.readyBodyEmphasis}
-                </strong>
-                {t.room.intake.readyBody2}
-              </p>
-            </div>
-          )}
-          {participants.length >= 2 && (
-            <IntakePartnerStatusBanner
-              roomStatus={room.status}
-              me={data.me}
-              others={data.others}
-            />
-          )}
-          {participants.length < joinCap && (
-            <Card className="mb-6 border-bridge-sage/40 bg-gradient-to-br from-white via-bridge-honey/50 to-bridge-peach/20 shadow-sm">
-              <CardContent className="space-y-4 p-6">
-                <div>
-                  <p className="font-display text-lg text-bridge-ink">
-                    {t.room.intake.inviteTitle}
+        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:py-8">
+          <div className="min-w-0 space-y-4">
+            {participants.length >= 2 && (
+              <IntakePartnerStatusBanner
+                roomStatus={room.status}
+                me={data.me}
+                others={data.others}
+              />
+            )}
+            {data.me?.intakeCompleted ? (
+              <Card>
+                <CardContent className="space-y-3 p-6 text-sm leading-relaxed text-bridge-stone sm:p-8">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-bridge-honey text-bridge-sage">
+                    <CheckCircle2 className="h-5 w-5" aria-hidden />
+                  </span>
+                  <p className="text-lg font-semibold text-bridge-ink">
+                    {t.room.intake.completeHeading}
                   </p>
-                  <p className="mt-1 text-sm leading-relaxed text-bridge-stone">
-                    {t.room.intake.shareNowBody}
-                  </p>
-                  <p className="mt-1 text-xs font-medium text-bridge-sage">
-                    {t.room.intake.noInstallNote}
-                  </p>
-                </div>
+                  <p>{t.room.intake.completeBody}</p>
+                  {(data.others?.some((o) => !o.intakeCompleted) ?? false) && (
+                    <p className="flex items-start gap-2 rounded-lg bg-bridge-sand/70 p-3 text-bridge-ink">
+                      <Clock className="mt-0.5 h-4 w-4 shrink-0 text-bridge-stone" aria-hidden />
+                      {t.room.intake.completeWaiting}
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            ) : (
+              <IntakeChat
+                roomId={rawId}
+                participantId={myId}
+                initialMessages={data.myIntake ?? []}
+                onUpdate={refresh}
+              />
+            )}
+          </div>
+
+          <aside className="space-y-4 lg:sticky lg:top-36">
+            <div className="flex gap-3 rounded-xl border border-bridge-mist bg-white p-4 text-sm shadow-bridge">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-bridge-honey text-bridge-sage">
+                {participants.length === 1 ? (
+                  <Lock className="h-4 w-4" aria-hidden />
+                ) : (
+                  <Users className="h-4 w-4" aria-hidden />
+                )}
+              </span>
+              <div className="min-w-0 space-y-1 leading-relaxed">
+                {participants.length === 1 ? (
+                  <>
+                    <p className="font-semibold text-bridge-ink">{t.room.intake.soloHeading}</p>
+                    <p className="text-bridge-stone">{t.room.intake.soloBody1}</p>
+                  </>
+                ) : participants.length < joinCap ? (
+                  <>
+                    <p className="font-semibold text-bridge-ink">
+                      {t.room.intake.partialHeading
+                        .replace("{n}", String(participants.length))
+                        .replace("{cap}", String(joinCap))}
+                    </p>
+                    <p className="text-bridge-stone">{t.room.intake.partialBody}</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-semibold text-bridge-ink">
+                      {joinCap <= 2 ? t.room.intake.readyHeadingPair : t.room.intake.readyHeadingGroup}
+                    </p>
+                    <p className="text-bridge-stone">
+                      {t.room.intake.readyBody1}
+                      <strong className="font-semibold text-bridge-ink">
+                        {t.room.intake.readyBodyEmphasis}
+                      </strong>
+                      {t.room.intake.readyBody2}
+                    </p>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {participants.length < joinCap && (
+              <div className="rounded-xl border border-bridge-mist bg-white p-5 shadow-bridge">
+                <p className="flex items-center gap-2 font-semibold text-bridge-ink">
+                  <UserPlus className="h-4 w-4 text-bridge-sage" aria-hidden />
+                  {t.room.intake.inviteTitle}
+                </p>
+                <p className="mb-4 mt-1 text-sm leading-relaxed text-bridge-stone">
+                  {t.room.intake.noInstallNote}
+                </p>
                 <ShareInviteLinks
                   inviteCode={room.inviteCode}
                   roomTitle={room.title}
@@ -403,55 +452,40 @@ export default function RoomPage() {
                   variant="full"
                 />
                 {joinCap > 2 && (
-                  <p className="text-xs text-bridge-stone">
+                  <p className="mt-3 text-xs text-bridge-stone">
                     {t.room.intake.joinedCountSuffix
                       .replace("{n}", String(participants.length))
                       .replace("{cap}", String(joinCap))}
                   </p>
                 )}
-              </CardContent>
-            </Card>
-          )}
-          {data.me?.intakeCompleted ? (
-            <Card className="border-bridge-sage/30 bg-gradient-to-br from-bridge-honey/60 to-white">
-              <CardContent className="space-y-3 p-6 text-sm leading-relaxed text-bridge-stone">
-                <p className="font-display text-lg text-bridge-ink">
-                  {t.room.intake.completeHeading}
-                </p>
-                <p>{t.room.intake.completeBody}</p>
-                {(data.others?.some((o) => !o.intakeCompleted) ?? false) && (
-                  <p className="rounded-xl bg-bridge-sand/60 p-3 text-bridge-ink">
-                    {t.room.intake.completeWaiting}
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          ) : (
-            <IntakeChat
-              roomId={rawId}
-              participantId={myId}
-              initialMessages={data.myIntake ?? []}
-              onUpdate={refresh}
-            />
-          )}
+              </div>
+            )}
+          </aside>
         </div>
       )}
 
       {room.status === "ready_for_mediation" && (
-        <div className="mx-auto max-w-2xl px-4 py-10 space-y-4">
-          <Card className="border-bridge-mist bg-white">
-            <CardContent className="space-y-3 p-6 text-sm text-bridge-stone">
-              <p className="font-display text-lg text-bridge-ink">
+        <div className="mx-auto max-w-xl px-4 py-12 sm:px-6">
+          <Card className="shadow-bridge-lift">
+            <CardContent className="space-y-4 p-6 text-center text-sm text-bridge-stone sm:p-8">
+              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-bridge-honey text-bridge-sage">
+                <MessagesSquare className="h-6 w-6" aria-hidden />
+              </span>
+              <p className="text-lg font-semibold leading-snug text-bridge-ink">
                 {joinCap <= 2
                   ? t.room.readyForMediation.lineBothSides
                   : t.room.readyForMediation.lineEveryone}
               </p>
               {data.conflictSummary && (
-                <p className="rounded-xl bg-bridge-sand/50 p-3 text-bridge-ink">{data.conflictSummary}</p>
+                <p className="rounded-lg bg-bridge-sand/70 p-4 text-start leading-relaxed text-bridge-ink">
+                  {data.conflictSummary}
+                </p>
               )}
               <Button
                 type="button"
-                className="rounded-full"
+                size="lg"
+                variant="brand"
+                className="w-full sm:w-auto"
                 onClick={() => void beginMediation().catch((e) => alert(e.message))}
               >
                 {t.room.readyForMediation.begin}
@@ -462,47 +496,72 @@ export default function RoomPage() {
       )}
 
       {(room.status === "active" || room.status === "paused") && (
-        <div className="mx-auto max-w-6xl space-y-4 px-4 py-6">
+        <div className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6 lg:py-8">
           {data.riskState && <SafetySignalsBanner risk={data.riskState} />}
 
-          {/* Orientation banner: tells people exactly what this page is doing. */}
-          <Card className="border-bridge-sage/30 bg-white">
-            <CardContent className="flex flex-col gap-1 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wide text-bridge-sage">
-                  {t.room.sharedSession.title}
-                </p>
-                <p className="mt-1 text-sm leading-relaxed text-bridge-ink">
-                  {t.room.sharedSession.subtitle}
-                </p>
-              </div>
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  className="rounded-full"
-                  onClick={() => setShowOptions((v) => !v)}
-                  aria-expanded={showOptions}
-                >
-                  {showOptions
-                    ? t.room.sharedSession.lessOptions
-                    : t.room.sharedSession.moreOptions}
+          {/* Orientation bar: what this page does, plus the session actions. */}
+          <div className={`mx-auto flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${showOptions ? "" : "max-w-3xl"}`}>
+            <div className="min-w-0">
+              <h2 className="text-lg font-semibold text-bridge-ink">{t.room.sharedSession.title}</h2>
+              <p className="mt-0.5 text-sm leading-relaxed text-bridge-stone">
+                {t.room.sharedSession.subtitle}
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => setShowOptions((v) => !v)}
+                aria-expanded={showOptions}
+              >
+                <SlidersHorizontal aria-hidden />
+                {showOptions ? t.room.sharedSession.lessOptions : t.room.sharedSession.moreOptions}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => setConfirmEnd(true)}
+                aria-expanded={confirmEnd}
+              >
+                <FileText aria-hidden />
+                {t.room.summaryBtn}
+              </Button>
+            </div>
+          </div>
+
+          {confirmEnd && (
+            <div
+              className={`mx-auto flex w-full flex-col gap-3 rounded-xl border border-bridge-mist bg-white p-4 text-sm shadow-bridge sm:flex-row sm:items-center sm:justify-between ${showOptions ? "" : "max-w-3xl"}`}
+              role="alertdialog"
+              aria-label={t.room.summaryBtn}
+            >
+              <p className="text-bridge-ink">{t.room.sharedSession.endConfirm}</p>
+              <div className="flex shrink-0 gap-2">
+                <Button type="button" size="sm" variant="secondary" onClick={() => setConfirmEnd(false)}>
+                  {t.room.sharedSession.endConfirmNo}
                 </Button>
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
-                  className="rounded-full"
-                  onClick={() =>
-                    void generateSummary().catch((e) => alert(e.message))
-                  }
+                  disabled={ending}
+                  onClick={() => {
+                    setEnding(true);
+                    void generateSummary()
+                      .catch((e) => alert(e.message))
+                      .finally(() => {
+                        setEnding(false);
+                        setConfirmEnd(false);
+                      });
+                  }}
                 >
-                  {t.room.summaryBtn}
+                  {ending && <Loader2 className="animate-spin" aria-hidden />}
+                  {t.room.sharedSession.endConfirmYes}
                 </Button>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          )}
 
           {/* Two columns only while the options sidebar is open; otherwise the
               chat is a single centered column instead of 2/3 width + a blank third. */}
@@ -556,43 +615,54 @@ export default function RoomPage() {
       )}
 
       {room.status === "completed" && data.debrief && (
-        <div className="mx-auto max-w-3xl space-y-6 px-4 py-10">
-          <Card className="border-bridge-mist bg-white">
-            <CardContent className="space-y-4 p-6 text-sm text-bridge-stone">
-              <h2 className="font-display text-xl text-bridge-ink">{t.room.debrief.title}</h2>
-              <div>
-                <p className="font-medium text-bridge-ink">{t.room.debrief.whatEachSideNeeds}</p>
-                <ul className="mt-2 list-disc pl-5">
-                  {data.debrief.whatEachSideNeeds.map((x) => (
-                    <li key={x}>{x}</li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <p className="font-medium text-bridge-ink">{t.room.debrief.coreStruggle}</p>
-                <p>{data.debrief.coreStruggle}</p>
-              </div>
-              <div>
-                <p className="font-medium text-bridge-ink">{t.room.debrief.misunderstandings}</p>
-                <ul className="mt-2 list-disc pl-5">
-                  {data.debrief.misunderstandings.map((x) => (
-                    <li key={x}>{x}</li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <p className="font-medium text-bridge-ink">{t.room.debrief.bestNextStep}</p>
-                <p>{data.debrief.bestNextStep}</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button className="rounded-full" type="button" onClick={() => router.push("/create")}>
-                  {t.room.debrief.startNewRoom}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+        <div className="mx-auto max-w-3xl space-y-6 px-4 py-10 sm:px-6">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-bridge-honey text-bridge-sage">
+              <FileText className="h-5 w-5" aria-hidden />
+            </span>
+            <h2 className="text-2xl font-semibold tracking-tight text-bridge-ink">{t.room.debrief.title}</h2>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <section className="rounded-xl border border-bridge-mist bg-white p-5 shadow-bridge">
+              <h3 className="text-sm font-semibold text-bridge-ink">{t.room.debrief.whatEachSideNeeds}</h3>
+              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-bridge-stone">
+                {data.debrief.whatEachSideNeeds.map((x) => (
+                  <li key={x} className="flex gap-2">
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-bridge-sage" aria-hidden />
+                    {x}
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <section className="rounded-xl border border-bridge-mist bg-white p-5 shadow-bridge">
+              <h3 className="text-sm font-semibold text-bridge-ink">{t.room.debrief.misunderstandings}</h3>
+              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-bridge-stone">
+                {data.debrief.misunderstandings.map((x) => (
+                  <li key={x} className="flex gap-2">
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" aria-hidden />
+                    {x}
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <section className="rounded-xl border border-bridge-mist bg-white p-5 shadow-bridge sm:col-span-2">
+              <h3 className="text-sm font-semibold text-bridge-ink">{t.room.debrief.coreStruggle}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-bridge-stone">{data.debrief.coreStruggle}</p>
+            </section>
+            <section className="rounded-xl border border-bridge-sage/30 bg-bridge-honey p-5 sm:col-span-2">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-bridge-sage">
+                <CheckCircle2 className="h-4 w-4" aria-hidden />
+                {t.room.debrief.bestNextStep}
+              </h3>
+              <p className="mt-2 text-[0.9375rem] leading-relaxed text-bridge-ink">{data.debrief.bestNextStep}</p>
+            </section>
+          </div>
+          <Button type="button" onClick={() => router.push("/create")}>
+            {t.room.debrief.startNewRoom}
+          </Button>
         </div>
       )}
+
 
     </main>
     </WarmPageFrame>

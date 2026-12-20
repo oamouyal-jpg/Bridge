@@ -114,7 +114,10 @@ export const ja: BridgeMessages = {
   create: en.create,
   join: en.join,
   download: en.download,
-  room: en.room,
+  room: {
+    ...en.room,
+    steps: { private: "個別の対話", shared: "共有の会話", summary: "まとめ" },
+  },
   intakeChat: en.intakeChat,
   composer: en.composer,
   sharedThread: en.sharedThread,

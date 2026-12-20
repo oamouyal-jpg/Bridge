@@ -27,6 +27,9 @@ export async function POST(
       map,
       shared: agg.sharedMessages,
       participantCount: agg.participants.size,
+      names: Object.fromEntries(
+        agg.room.participantIds.map((pid) => [pid, agg.participants.get(pid)?.displayName ?? pid])
+      ),
       locale,
     });
 

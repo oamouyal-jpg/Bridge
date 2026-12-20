@@ -2,13 +2,9 @@
 
 import { cn } from "@/lib/utils";
 import type { TranslationMode } from "@/lib/types";
+import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 
-const modes: { id: TranslationMode; label: string; hint: string }[] = [
-  { id: "softened", label: "Softened", hint: "Lower heat, more room" },
-  { id: "direct_respectful", label: "Direct", hint: "Clear and respectful" },
-  { id: "emotionally_honest", label: "Honest", hint: "Emotionally vivid, still safe" },
-];
-
+/** Segmented control for how strongly the mediator softens a message. */
 export function TranslationModeSelector({
   value,
   onChange,
@@ -18,38 +14,46 @@ export function TranslationModeSelector({
   onChange: (m: TranslationMode) => void;
   disabled?: boolean;
 }) {
+  const { t } = useBridgeLocale();
+  const tone = t.composer.tone;
+  const modes: { id: TranslationMode; label: string; hint: string }[] = [
+    { id: "softened", label: tone.softened, hint: tone.softenedHint },
+    { id: "direct_respectful", label: tone.direct, hint: tone.directHint },
+    { id: "emotionally_honest", label: tone.honest, hint: tone.honestHint },
+  ];
+  const current = modes.find((m) => m.id === value) ?? modes[0];
+
   return (
-    <div>
-      <p className="text-xs font-medium uppercase tracking-wide text-bridge-sage">
-        Translation mode
-      </p>
-      <div className="mt-2 flex flex-wrap gap-2">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <span id="tone-label" className="text-xs font-medium text-bridge-stone">
+        {tone.label}
+      </span>
+      <div
+        role="radiogroup"
+        aria-labelledby="tone-label"
+        className="inline-flex rounded-lg border border-bridge-mist bg-bridge-sand/60 p-0.5"
+      >
         {modes.map((m) => (
           <button
             key={m.id}
             type="button"
+            role="radio"
+            aria-checked={value === m.id}
             disabled={disabled}
+            title={m.hint}
             onClick={() => onChange(m.id)}
             className={cn(
-              "rounded-full border px-3 py-1.5 text-left text-xs transition",
+              "rounded-md px-3 py-1 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-bridge-sage disabled:opacity-50",
               value === m.id
-                ? "border-bridge-ink bg-bridge-ink text-bridge-cream"
-                : "border-bridge-mist bg-white text-bridge-ink hover:border-bridge-sage",
-              disabled && "opacity-50"
+                ? "bg-white text-bridge-ink shadow-sm"
+                : "text-bridge-stone hover:text-bridge-ink"
             )}
           >
-            <span className="block font-medium">{m.label}</span>
-            <span
-              className={cn(
-                "block text-[10px]",
-                value === m.id ? "text-bridge-cream/95" : "text-bridge-clay"
-              )}
-            >
-              {m.hint}
-            </span>
+            {m.label}
           </button>
         ))}
       </div>
+      <span className="text-xs text-bridge-stone max-sm:w-full">{current.hint}</span>
     </div>
   );
 }

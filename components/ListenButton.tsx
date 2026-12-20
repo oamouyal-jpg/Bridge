@@ -91,8 +91,8 @@ export function ListenButton({
       disabled={state === "loading"}
       aria-pressed={state === "playing"}
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium text-bridge-ink transition hover:bg-bridge-mist hover:text-bridge-sage disabled:opacity-60",
-        state === "playing" && "bg-bridge-mist text-bridge-sage",
+        "inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-bridge-stone transition-colors hover:bg-bridge-sand hover:text-bridge-ink disabled:opacity-60",
+        state === "playing" && "bg-bridge-honey text-bridge-sage",
         state === "error" && "text-red-700",
         className
       )}

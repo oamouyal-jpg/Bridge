@@ -32,6 +32,12 @@ type Props = {
   className?: string;
   /** Shorter label for tight layouts */
   compact?: boolean;
+  /**
+   * "panel" = mic in its own boxed area with a status line (original layout).
+   * "button" = just a round mic button for a composer toolbar; status text
+   * appears next to it only while recording, transcribing or on error.
+   */
+  variant?: "panel" | "button";
 };
 
 /**
@@ -56,7 +62,7 @@ function formatElapsed(ms: number): string {
  * field, where the person can edit it; nothing is sent to anyone.
  */
 export const VoiceInputControl = forwardRef<VoiceInputHandle, Props>(function VoiceInputControl(
-  { roomId, value, onChange, disabled, className, compact },
+  { roomId, value, onChange, disabled, className, compact, variant = "panel" },
   ref
 ) {
   const { t, locale } = useBridgeLocale();
@@ -134,10 +140,56 @@ export const VoiceInputControl = forwardRef<VoiceInputHandle, Props>(function Vo
     else dictation.start(value);
   }
 
+  if (variant === "button") {
+    const status =
+      mode !== "pending" && !supported
+        ? v.unsupported
+        : transcribing
+          ? v.transcribing
+          : recording
+            ? `${v.recordingShort}${useRecorder ? ` ${formatElapsed(recorder.elapsedMs)}` : ""}`
+            : null;
+    return (
+      <div className={cn("flex min-w-0 items-center gap-2", className)}>
+        <button
+          type="button"
+          className={cn(
+            "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bridge-sage disabled:pointer-events-none disabled:opacity-40",
+            recording
+              ? "bg-red-600 text-white hover:bg-red-700"
+              : "text-bridge-stone hover:bg-bridge-sand hover:text-bridge-ink"
+          )}
+          disabled={disabled || !supported || transcribing}
+          onClick={toggle}
+          title={recording ? v.stopTitle : v.startTitle}
+          aria-label={recording ? v.stopTitle : v.startTitle}
+          aria-pressed={recording}
+        >
+          {transcribing ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          ) : recording ? (
+            <Square className="h-3.5 w-3.5 fill-current" aria-hidden />
+          ) : (
+            <Mic className="h-[18px] w-[18px]" aria-hidden />
+          )}
+        </button>
+        <span
+          className={cn(
+            "min-w-0 truncate text-xs tabular-nums",
+            errorText ? "text-red-700" : recording ? "font-medium text-red-700" : "text-bridge-stone"
+          )}
+          aria-live="polite"
+        >
+          {errorText ?? status ?? ""}
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(
-        "flex flex-col gap-2 rounded-2xl border border-bridge-mist bg-bridge-sand p-3 sm:p-4",
+        "flex flex-col gap-2 rounded-xl border border-bridge-mist bg-bridge-sand/60 p-3 sm:p-4",
         className
       )}
     >

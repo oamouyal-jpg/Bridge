@@ -69,18 +69,18 @@ export function ShareAppLink() {
         {appUrl}
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button variant="secondary" size="sm" className="rounded-full" asChild>
+        <Button variant="secondary" size="sm" asChild>
           <a href={whatsAppShareUrl(message)} target="_blank" rel="noopener noreferrer">
             <MessageCircle className="me-1.5 h-4 w-4" aria-hidden />
             {s.whatsapp}
           </a>
         </Button>
-        <Button variant="secondary" size="sm" className="rounded-full" asChild>
+        <Button variant="secondary" size="sm" asChild>
           <a href={facebookShareUrl(appUrl)} target="_blank" rel="noopener noreferrer">
             {s.facebook}
           </a>
         </Button>
-        <Button variant="secondary" size="sm" className="rounded-full" asChild>
+        <Button variant="secondary" size="sm" asChild>
           <a href={emailShareUrl(s.emailSubject, `${message}\n`)}>
             <Mail className="me-1.5 h-4 w-4" aria-hidden />
             {s.email}
@@ -89,7 +89,6 @@ export function ShareAppLink() {
         <Button
           variant="secondary"
           size="sm"
-          className="rounded-full"
           type="button"
           onClick={() => void copyAppUrl()}
         >
@@ -100,7 +99,6 @@ export function ShareAppLink() {
           <Button
             variant="outline"
             size="sm"
-            className="rounded-full"
             type="button"
             onClick={() => void nativeShare()}
           >

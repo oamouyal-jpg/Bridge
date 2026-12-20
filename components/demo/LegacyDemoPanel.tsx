@@ -118,10 +118,10 @@ export function LegacyDemoPanel({
                 </option>
               ))}
             </select>
-            <Button type="button" variant="secondary" className="rounded-full text-xs" onClick={demo.replay}>
+            <Button type="button" variant="secondary" className="text-xs" onClick={demo.replay}>
               Replay
             </Button>
-            <Button type="button" variant="ghost" className="rounded-full text-xs" asChild>
+            <Button type="button" variant="ghost" className="text-xs" asChild>
               <Link href="/">{t.room.header.exit}</Link>
             </Button>
           </div>
@@ -202,7 +202,7 @@ export function LegacyDemoPanel({
                 readOnly
                 disabled={demo.composerDisabled}
               />
-              <Button type="button" className="w-full rounded-full" disabled>
+              <Button type="button" className="w-full" disabled>
                 {t.intakeChat.send}
               </Button>
             </div>

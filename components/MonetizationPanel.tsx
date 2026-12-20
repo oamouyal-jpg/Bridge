@@ -182,7 +182,6 @@ export function MonetizationPanel({
               <Button
                 size="sm"
                 variant="secondary"
-                className="rounded-full"
                 disabled={!!busy}
                 onClick={() => void resolution("repair")}
               >
@@ -191,7 +190,6 @@ export function MonetizationPanel({
               <Button
                 size="sm"
                 variant="secondary"
-                className="rounded-full"
                 disabled={!!busy}
                 onClick={() => void resolution("boundary")}
               >
@@ -200,7 +198,6 @@ export function MonetizationPanel({
               <Button
                 size="sm"
                 variant="secondary"
-                className="rounded-full"
                 disabled={!!busy}
                 onClick={() => void resolution("closure")}
               >
@@ -209,7 +206,6 @@ export function MonetizationPanel({
               <Button
                 size="sm"
                 variant="secondary"
-                className="rounded-full"
                 disabled={!!busy}
                 onClick={() => void resolution("prepare_meeting")}
               >
@@ -225,7 +221,7 @@ export function MonetizationPanel({
             <p className="font-medium text-bridge-ink">Understand what&apos;s really happening here</p>
             <Button
               size="sm"
-              className="mt-2 rounded-full"
+              className="mt-2"
               disabled={!!busy}
               onClick={() => void insightReport()}
             >
@@ -242,7 +238,6 @@ export function MonetizationPanel({
               <Button
                 size="sm"
                 variant="outline"
-                className="rounded-full"
                 disabled={!!busy}
                 onClick={() => void prepare("in_person")}
               >
@@ -251,7 +246,6 @@ export function MonetizationPanel({
               <Button
                 size="sm"
                 variant="outline"
-                className="rounded-full"
                 disabled={!!busy}
                 onClick={() => void prepare("phone")}
               >
@@ -260,7 +254,6 @@ export function MonetizationPanel({
               <Button
                 size="sm"
                 variant="outline"
-                className="rounded-full"
                 disabled={!!busy}
                 onClick={() => void prepare("final_message")}
               >
@@ -279,7 +272,6 @@ export function MonetizationPanel({
               <Button
                 size="sm"
                 variant="secondary"
-                className="rounded-full"
                 onClick={() => onPaywall("extend_session")}
               >
                 +30 messages
@@ -287,7 +279,6 @@ export function MonetizationPanel({
               <Button
                 size="sm"
                 variant="secondary"
-                className="rounded-full"
                 onClick={() => onPaywall("subscription")}
               >
                 Unlimited (monthly)
@@ -299,7 +290,7 @@ export function MonetizationPanel({
                 </p>
               )}
               {isBusiness && !entitlements.businessMode && (
-                <Button size="sm" className="rounded-full" onClick={() => onPaywall("business")}>
+                <Button size="sm" onClick={() => onPaywall("business")}>
                   Unlock team pack
                 </Button>
               )}

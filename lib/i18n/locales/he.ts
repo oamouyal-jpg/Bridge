@@ -160,6 +160,7 @@ export const he: BridgeMessages = {
   },
   room: {
     loading: "פותח את החדר שלך…",
+    steps: { private: "שיחה פרטית", shared: "שיחה משותפת", summary: "סיכום" },
     noSessionBody1:
       "כדי להגן על הפרטיות שלך, החדר נפתח במכשיר שבו יצרת אותו או הצטרפת אליו.",
     noSessionBody2:
@@ -218,6 +219,9 @@ export const he: BridgeMessages = {
       begin: "התחלת גישור",
     },
     sharedSession: {
+      endConfirm: "פעולה זו תסיים את השיחה המשותפת לכולם ותיצור סיכום. להמשיך?",
+      endConfirmYes: "לסיים ולסכם",
+      endConfirmNo: "להמשיך לדבר",
       title: "את/ה בצ'אט המשותף",
       subtitle:
         "כתוב/י מה שאת/ה רוצה להגיד. אנחנו נשכתב כדי שזה יתקבל טוב יותר, ואת/ה תבחר/י מה נשלח.",
@@ -252,6 +256,7 @@ export const he: BridgeMessages = {
     sending: "שולח…",
   },
   composer: {
+    tone: {label: "טון", softened: "מרוכך", softenedHint: "פחות להט, יותר מרחב", direct: "ישיר", directHint: "ברור ומכבד", honest: "אמיתי", honestHint: "רגשי וכן, ועדיין בטוח"},
     header: "עורך פרטי",
     typeOrSpeak: "הקלדה או דיבור",
     blurb:
@@ -287,6 +292,7 @@ export const he: BridgeMessages = {
     intensityLabel: "עוצמה",
   },
   sharedThread: {
+    you: "אני",
     heading: "שרשור הגישור המשותף",
     emptyBody:
       "הודעות מתווכות יופיעו כאן — רגועות, ברורות, ומתורגמות להבנה.",

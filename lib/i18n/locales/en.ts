@@ -14,7 +14,7 @@ export const en: BridgeMessages = {
     h1a: "Say what you really mean.",
     h1b: "We'll help it land.",
     lead:
-      "Bridge is an AI mediator for hard conversations. You write, privately, what you actually want to say — raw, honest, even messy. Bridge rewords it into language the other person can truly hear, tuned to how they understand the world. Only the mediated version is shared.",
+      "Write what you actually mean — privately, in your own words. Bridge's AI rewords it so the other person can truly hear it. Only the mediated version is ever shared.",
     b1a: "Write it honestly — in private",
     b1b:
       "— your raw words never reach them. Bridge's AI reads your side first, in a quiet thread only you can see.",
@@ -104,7 +104,7 @@ export const en: BridgeMessages = {
   },
   footer: {
     blurb:
-      "There is no rush here. Take a breath, say what you can, and let the room hold the conversation — private first, then together, for couples, family, or work, with Bridge in the middle.",
+      "An AI mediator for hard conversations between partners, family members and colleagues. Private first, then together.",
     getStarted: "Get started",
     createRoom: "Create a room",
     joinCode: "Join with a code",
@@ -120,12 +120,12 @@ export const en: BridgeMessages = {
   create: {
     title: "Create a room",
     description:
-      "Private intake first, then a shared mediated thread. Couple rooms are for two people; family and workplace rooms can include more.",
+      "You'll each talk to Bridge privately first, then meet in a shared conversation. Couple rooms are for two people; family and workplace rooms can include more.",
     roomTitleLabel: "Room title",
     roomTitlePlaceholder: "e.g. About last weekend",
-    displayNameLabel: "Your display name",
-    displayNamePlaceholder: "How you want to appear",
-    contextLabel: "Context",
+    displayNameLabel: "Your name",
+    displayNamePlaceholder: "How the other person will see you",
+    contextLabel: "What is this about?",
     categoryRelationship: "Relationship",
     categoryFamily: "Family",
     categoryFriendship: "Friendship",
@@ -139,10 +139,10 @@ export const en: BridgeMessages = {
   join: {
     title: "Join a room",
     description:
-      "You were invited into a gentler kind of conversation. If they're still in their private background chat, that's okay — you'll get your own space first, then the shared room opens when you're both ready.",
+      "Someone invited you to talk something through with Bridge. You'll start with a short private chat — nothing you say there is shared — then the shared conversation opens when you're both ready.",
     inviteCodeLabel: "Invite code",
     inviteCodePlaceholder: "6 characters",
-    displayNameLabel: "Display name",
+    displayNameLabel: "Your name",
     submit: "Join room",
     submitting: "Joining…",
   },
@@ -160,6 +160,7 @@ export const en: BridgeMessages = {
   },
   room: {
     loading: "Opening your room…",
+    steps: { private: "Private chat", shared: "Shared conversation", summary: "Summary" },
     noSessionBody1:
       "To protect your privacy, this room opens on the same device where you created or joined it.",
     noSessionBody2: "If you're on a new device, use your invite code to join again.",
@@ -215,6 +216,9 @@ export const en: BridgeMessages = {
       begin: "Begin mediation",
     },
     sharedSession: {
+      endConfirm: "This ends the shared conversation for everyone and creates the summary. Continue?",
+      endConfirmYes: "End and summarize",
+      endConfirmNo: "Keep talking",
       title: "You're in the shared chat",
       subtitle:
         "Write what you want to say. We rewrite it so it lands better, then you choose what gets sent.",
@@ -248,6 +252,7 @@ export const en: BridgeMessages = {
     sending: "Sending…",
   },
   composer: {
+    tone: {label: "Tone", softened: "Softened", softenedHint: "Lower heat, more room", direct: "Direct", directHint: "Clear and respectful", honest: "Honest", honestHint: "Emotionally vivid, still safe"},
     header: "Your message (private)",
     typeOrSpeak: "Type or speak",
     blurb:
@@ -282,6 +287,7 @@ export const en: BridgeMessages = {
     intensityLabel: "Heat",
   },
   sharedThread: {
+    you: "You",
     heading: "Conversation",
     emptyBody:
       "Messages will show up here once one of you sends something.",

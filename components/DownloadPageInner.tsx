@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { AppTopBar } from "@/components/AppTopBar";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 
 export function DownloadPageInner() {
@@ -13,26 +13,25 @@ export function DownloadPageInner() {
     process.env.NEXT_PUBLIC_ANDROID_APP_URL?.trim();
 
   return (
-    <main className="min-h-svh bg-bridge-cream px-4 py-16 text-bridge-ink">
-      <div className="mx-auto max-w-md rounded-2xl border border-bridge-mist bg-white p-8 shadow-md">
-        <div className="mb-4 flex justify-end">
-          <LanguageSwitcher />
-        </div>
+    <div className="min-h-svh bg-bridge-cream text-bridge-ink">
+    <AppTopBar />
+    <main className="px-4 py-16">
+      <div className="mx-auto max-w-md rounded-xl border border-bridge-mist bg-white p-8 shadow-bridge-lift">
         <h1 className="font-display text-2xl tracking-tight">{t.download.title}</h1>
         <p className="mt-3 text-sm leading-relaxed text-bridge-stone">{t.download.intro}</p>
         <div className="mt-8 flex flex-col gap-3">
-          <Button asChild className="w-full rounded-full">
+          <Button asChild className="w-full">
             <Link href="/">{t.download.openInBrowser}</Link>
           </Button>
           {ios ? (
-            <Button asChild variant="secondary" className="w-full rounded-full">
+            <Button asChild variant="secondary" className="w-full">
               <a href={ios} target="_blank" rel="noopener noreferrer">
                 {t.download.ios}
               </a>
             </Button>
           ) : null}
           {play ? (
-            <Button asChild variant="secondary" className="w-full rounded-full">
+            <Button asChild variant="secondary" className="w-full">
               <a href={play} target="_blank" rel="noopener noreferrer">
                 {t.download.play}
               </a>
@@ -50,5 +49,6 @@ export function DownloadPageInner() {
         )}
       </div>
     </main>
+    </div>
   );
 }

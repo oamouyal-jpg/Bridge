@@ -1,13 +1,13 @@
 "use client";
 
 import { roomFetch } from "@/lib/bridge-session";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Lightbulb, MessagesSquare, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ListenButton } from "@/components/ListenButton";
-import { Card, CardContent } from "@/components/ui/card";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 import { localeToHtmlLang } from "@/lib/i18n";
-import { formatTime } from "@/lib/utils";
+import { cn, formatTime } from "@/lib/utils";
 import type { Participant, SharedMediatedMessage } from "@/lib/types";
 
 type Perspective = {
@@ -35,6 +35,13 @@ export function SharedThread({
     Record<string, { status: "loading" } | { status: "ready"; data: Perspective } | { status: "error"; message: string }>
   >({});
   const [openId, setOpenId] = useState<string | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  // Keep the newest message in view as the conversation grows.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages.length]);
 
   async function loadPerspective(messageId: string) {
     setOpenId(messageId);
@@ -81,98 +88,115 @@ export function SharedThread({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-bridge-sage">
+    <section className="overflow-hidden rounded-xl border border-bridge-mist bg-white shadow-bridge">
+      <header className="flex items-center justify-between gap-2 border-b border-bridge-mist px-5 py-3.5">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-bridge-ink">
+          <MessagesSquare className="h-4 w-4 text-bridge-sage" aria-hidden />
           {t.sharedThread.heading}
-        </p>
-        <span className="text-[11px] font-medium text-bridge-ink">
-          {messages.length === 0
-            ? ""
-            : `${messages.length} ${messages.length === 1 ? "message" : "messages"}`}
-        </span>
-      </div>
-      <div className="max-h-[min(60vh,560px)] min-h-[220px] space-y-3 overflow-y-auto rounded-xl border border-bridge-mist bg-white p-3">
+        </h2>
+        {messages.length > 0 && (
+          <span className="rounded-full bg-bridge-sand px-2 py-0.5 text-xs font-medium tabular-nums text-bridge-stone">
+            {messages.length}
+          </span>
+        )}
+      </header>
+      <div
+        ref={scrollRef}
+        className="max-h-[min(60vh,560px)] min-h-[240px] space-y-4 overflow-y-auto bg-bridge-cream/60 px-4 py-5 sm:px-5"
+        aria-live="polite"
+      >
         {messages.length === 0 && (
-          <div className="flex h-full min-h-[180px] items-center justify-center px-4 text-center text-sm leading-relaxed text-bridge-ink">
-            {t.room.sharedSession.waitingForOther}
+          <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 px-4 text-center text-sm leading-relaxed text-bridge-stone">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-bridge-sage shadow-sm ring-1 ring-bridge-mist">
+              <MessagesSquare className="h-5 w-5" aria-hidden />
+            </span>
+            <p className="max-w-sm">{t.room.sharedSession.waitingForOther}</p>
           </div>
         )}
         {messages.map((m) => {
-          const isFromOther = m.sourceParticipantId !== viewerParticipantId;
+          const mine = m.sourceParticipantId === viewerParticipantId;
           const perspective = perspectives[m.id];
           const open = openId === m.id;
+          const name = mine ? t.sharedThread.you : names[m.sourceParticipantId] ?? "—";
           return (
-            <Card key={m.id} className="border-bridge-mist bg-white">
-              <CardContent className="space-y-2 p-4">
-                <div className="flex items-center justify-between gap-2 text-xs text-bridge-clay">
-                  <span className="font-medium text-bridge-ink">
-                    From {names[m.sourceParticipantId] ?? "Participant"}
-                  </span>
-                  <span>{formatTime(m.createdAt, localeToHtmlLang(locale))}</span>
-                </div>
-                <p className="text-sm leading-relaxed text-bridge-ink">{m.mediatedContent}</p>
-                <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span
-                    className={
-                      m.deliveryMode === "sender_original"
-                        ? "rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 font-medium text-amber-800"
-                        : "rounded-full border border-bridge-sage/40 bg-bridge-mist px-2 py-0.5 font-medium text-bridge-sage"
-                    }
-                  >
-                    {deliveryLabel(m.deliveryMode)}
-                  </span>
-                  {m.detectedIntent && (
-                    <span className="text-bridge-clay">
-                      {t.sharedThread.intentLabel}: {m.detectedIntent}
-                    </span>
-                  )}
-                  <ListenButton roomId={roomId} messageId={m.id} className="ms-auto" />
-                  {isFromOther && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      className="rounded-full px-3 py-0 text-[11px] font-medium text-bridge-ink hover:text-bridge-sage"
-                      onClick={() => void loadPerspective(m.id)}
-                    >
-                      {t.sharedThread.readWithContext}
-                    </Button>
-                  )}
-                </div>
-
-                {isFromOther && open && (
-                  <div className="mt-2 rounded-lg border border-bridge-sage/40 bg-bridge-sand p-3 text-xs leading-relaxed text-bridge-ink">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="font-semibold text-bridge-sage">
-                        {t.sharedThread.contextHeading}
-                      </p>
-                      <button
-                        type="button"
-                        className="text-[11px] font-medium text-bridge-ink underline"
-                        onClick={() => setOpenId(null)}
-                      >
-                        {t.sharedThread.contextClose}
-                      </button>
-                    </div>
-                    {!perspective || perspective.status === "loading" ? (
-                      <p className="mt-2 text-bridge-clay">{t.sharedThread.contextLoading}</p>
-                    ) : perspective.status === "error" ? (
-                      <p className="mt-2 text-red-700">{perspective.message}</p>
-                    ) : (
-                      <div className="mt-2 space-y-2 text-bridge-ink">
-                        <p>{perspective.data.underneath}</p>
-                        <p>{perspective.data.likelyNeed}</p>
-                        <p className="italic text-bridge-clay">{perspective.data.suggestion}</p>
-                      </div>
-                    )}
-                  </div>
+            <article key={m.id} className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
+              <p className="mb-1 flex items-center gap-2 px-1 text-xs text-bridge-stone">
+                <span className="font-semibold text-bridge-ink">{name}</span>
+                <span aria-hidden>·</span>
+                <time dateTime={m.createdAt}>{formatTime(m.createdAt, localeToHtmlLang(locale))}</time>
+              </p>
+              <div
+                dir="auto"
+                className={cn(
+                  "max-w-[88%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-[0.9375rem] leading-relaxed",
+                  mine
+                    ? "rounded-br-md bg-bridge-ink text-white rtl:rounded-bl-md rtl:rounded-br-2xl"
+                    : "rounded-bl-md border border-bridge-mist bg-white text-bridge-ink shadow-sm rtl:rounded-bl-2xl rtl:rounded-br-md"
                 )}
-              </CardContent>
-            </Card>
+              >
+                {m.mediatedContent}
+              </div>
+              <div className={cn("mt-1.5 flex flex-wrap items-center gap-1.5 px-1 text-xs", mine && "justify-end")}>
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium",
+                    m.deliveryMode === "sender_original"
+                      ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200"
+                      : "bg-bridge-honey text-bridge-sage ring-1 ring-bridge-sage/20"
+                  )}
+                  title={m.detectedIntent ? `${t.sharedThread.intentLabel}: ${m.detectedIntent}` : undefined}
+                >
+                  {m.deliveryMode !== "sender_original" && <Sparkles className="h-3 w-3" aria-hidden />}
+                  {deliveryLabel(m.deliveryMode)}
+                </span>
+                <ListenButton roomId={roomId} messageId={m.id} />
+                {!mine && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 px-2 text-xs font-medium text-bridge-stone hover:text-bridge-sage"
+                    onClick={() => void loadPerspective(m.id)}
+                    aria-expanded={open}
+                  >
+                    <Lightbulb className="h-3.5 w-3.5" aria-hidden />
+                    {t.sharedThread.readWithContext}
+                  </Button>
+                )}
+              </div>
+
+              {!mine && open && (
+                <div className="mt-2 w-full max-w-[88%] rounded-xl border border-bridge-sage/25 bg-bridge-honey p-4 text-sm leading-relaxed text-bridge-ink">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="flex items-center gap-1.5 font-semibold text-bridge-sage">
+                      <Lightbulb className="h-4 w-4" aria-hidden />
+                      {t.sharedThread.contextHeading}
+                    </p>
+                    <button
+                      type="button"
+                      className="rounded-md px-1.5 text-xs font-medium text-bridge-stone hover:text-bridge-ink"
+                      onClick={() => setOpenId(null)}
+                    >
+                      {t.sharedThread.contextClose}
+                    </button>
+                  </div>
+                  {!perspective || perspective.status === "loading" ? (
+                    <p className="mt-2 text-bridge-stone">{t.sharedThread.contextLoading}</p>
+                  ) : perspective.status === "error" ? (
+                    <p className="mt-2 text-red-700">{perspective.message}</p>
+                  ) : (
+                    <div className="mt-2 space-y-2">
+                      <p>{perspective.data.underneath}</p>
+                      <p>{perspective.data.likelyNeed}</p>
+                      <p className="italic text-bridge-stone">{perspective.data.suggestion}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </article>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }

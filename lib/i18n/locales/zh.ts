@@ -114,7 +114,10 @@ export const zh: BridgeMessages = {
   create: en.create,
   join: en.join,
   download: en.download,
-  room: en.room,
+  room: {
+    ...en.room,
+    steps: { private: "私人对话", shared: "共同对话", summary: "总结" },
+  },
   intakeChat: en.intakeChat,
   composer: en.composer,
   sharedThread: en.sharedThread,

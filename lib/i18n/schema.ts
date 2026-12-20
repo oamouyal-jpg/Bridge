@@ -124,6 +124,8 @@ export type BridgeMessages = {
   };
   room: {
     loading: string;
+    /** Progress steps shown under the room header. */
+    steps: { private: string; shared: string; summary: string };
     noSessionBody1: string;
     noSessionBody2: string;
     noSessionButton: string;
@@ -176,6 +178,9 @@ export type BridgeMessages = {
     };
     /** One-line orientation shown above the shared chat while it's active. */
     sharedSession: {
+      endConfirm: string;
+      endConfirmYes: string;
+      endConfirmNo: string;
       /** e.g. "Shared session" */
       title: string;
       /** Short sentence: everything you write passes through the mediator. */
@@ -214,6 +219,15 @@ export type BridgeMessages = {
     sending: string;
   };
   composer: {
+    tone: {
+      label: string;
+      softened: string;
+      softenedHint: string;
+      direct: string;
+      directHint: string;
+      honest: string;
+      honestHint: string;
+    };
     header: string;
     typeOrSpeak: string;
     blurb: string;
@@ -246,6 +260,7 @@ export type BridgeMessages = {
     intensityLabel: string;
   };
   sharedThread: {
+    you: string;
     heading: string;
     emptyBody: string;
     mediatedTag: string;

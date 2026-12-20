@@ -114,10 +114,10 @@ export function ScreenplayDemoPanel({
                 </option>
               ))}
             </select>
-            <Button type="button" variant="secondary" className="rounded-full text-xs" onClick={demo.replay}>
+            <Button type="button" variant="secondary" className="text-xs" onClick={demo.replay}>
               Replay
             </Button>
-            <Button type="button" variant="ghost" className="rounded-full text-xs" asChild>
+            <Button type="button" variant="ghost" className="text-xs" asChild>
               <Link href="/">{t.room.header.exit}</Link>
             </Button>
           </div>
@@ -198,7 +198,7 @@ export function ScreenplayDemoPanel({
                 readOnly
                 disabled
               />
-              <Button type="button" className="w-full rounded-full" disabled>
+              <Button type="button" className="w-full" disabled>
                 {t.intakeChat.send}
               </Button>
             </div>
@@ -245,8 +245,8 @@ export function ScreenplayDemoPanel({
                 justifyContent: "center",
                 padding: "2.5rem 1.5rem",
                 margin: 0,
-                backgroundColor: "#fffbf7",
-                color: "#2f2823",
+                backgroundColor: "#f7f8fa",
+                color: "#111827",
                 pointerEvents: "auto",
                 WebkitFontSmoothing: "antialiased",
               }}

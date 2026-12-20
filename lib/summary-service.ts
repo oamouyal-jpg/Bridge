@@ -17,12 +17,15 @@ Given the conflict map and the shared mediated message thread, return JSON:
   "closureMessage": string optional
 }
 
-Neutral, non-clinical, non-legal. No therapy.`;
+Neutral, non-clinical, non-legal. No therapy.
+Refer to people by their names (given below), never as "Participant A/B", "the user", or by an id.`;
 
 export async function generateSessionDebrief(input: {
   map: ConflictMap;
   shared: SharedMediatedMessage[];
   participantCount?: number;
+  /** Participant id → display name, in join order (matches the conflict map's A, B, …). */
+  names?: Record<string, string>;
   locale?: Locale;
 }): Promise<SessionDebrief> {
   if (!isAiConfigured()) {
@@ -40,8 +43,13 @@ export async function generateSessionDebrief(input: {
 
   const n = input.participantCount ?? 2;
   const prefix = groupSummaryUserPrefix(n);
-  const user = `${prefix}Conflict map:\n${JSON.stringify(input.map, null, 2)}\n\nShared thread:\n${input.shared
-    .map((m) => `- ${m.sourceParticipantId}: ${m.mediatedContent}`)
+  const names = input.names ?? {};
+  const nameList = Object.values(names);
+  const roster = nameList.length
+    ? `People in this room, in order (the conflict map's "Participant A" is the first, "B" the second, and so on): ${nameList.join(", ")}.\n\n`
+    : "";
+  const user = `${prefix}${roster}Conflict map:\n${JSON.stringify(input.map, null, 2)}\n\nShared thread:\n${input.shared
+    .map((m) => `- ${names[m.sourceParticipantId] ?? m.sourceParticipantId}: ${m.mediatedContent}`)
     .join("\n")}`;
 
   const system = input.locale ? `${SUMMARY_SYSTEM}${localeSystemInstruction(input.locale)}` : SUMMARY_SYSTEM;

@@ -1,13 +1,12 @@
 "use client";
 
-import { BackHomeLink } from "@/components/BackHomeLink";
+import { AppTopBar } from "@/components/AppTopBar";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { WarmPageFrame } from "@/components/WarmPageFrame";
-import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 import { saveSession } from "@/lib/bridge-session";
 import {
@@ -76,22 +75,20 @@ export default function CreateRoomPage() {
 
   return (
     <WarmPageFrame>
-      <main className="min-h-svh px-4 py-12 sm:py-20">
+      <AppTopBar />
+      <main className="px-4 py-10 sm:py-16">
         <div className="mx-auto max-w-lg">
-          <div className="flex items-center justify-between">
-            <BackHomeLink label={t.common.backHome} />
-            <LanguageSwitcher />
-          </div>
-          <Card className="mt-6 border-bridge-mist shadow-[0_20px_60px_-24px_rgba(47,40,35,0.1)]">
-            <CardHeader>
-              <CardTitle className="font-display text-2xl">{t.create.title}</CardTitle>
+          <Card className="shadow-bridge-lift">
+            <CardHeader className="space-y-2 p-6 sm:p-8 sm:pb-6">
+              <CardTitle className="text-2xl">{t.create.title}</CardTitle>
               <CardDescription>{t.create.description}</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-6 pt-0 sm:p-8 sm:pt-0">
               <form onSubmit={onSubmit} className="space-y-5">
                 <label className="block text-sm font-medium text-bridge-ink">
                   {t.create.roomTitleLabel}
                   <Input
+                    autoFocus
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     className="mt-2"
@@ -103,6 +100,7 @@ export default function CreateRoomPage() {
                   {t.create.displayNameLabel}
                   <Input
                     required
+                    autoComplete="given-name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className="mt-2"
@@ -112,16 +110,18 @@ export default function CreateRoomPage() {
                 </label>
                 <div>
                   <p className="text-sm font-medium text-bridge-ink">{t.create.contextLabel}</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
+                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t.create.contextLabel}>
                     {categories.map((c) => (
                       <button
                         key={c.id}
                         type="button"
+                        role="radio"
+                        aria-checked={category === c.id}
                         onClick={() => setCategory(c.id)}
-                        className={`rounded-full border px-3 py-1.5 text-xs ${
+                        className={`rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bridge-sage ${
                           category === c.id
-                            ? "border-bridge-ink bg-bridge-ink text-bridge-cream"
-                            : "border-bridge-mist bg-white text-bridge-stone"
+                            ? "border-bridge-sage bg-bridge-honey text-bridge-sage ring-1 ring-bridge-sage"
+                            : "border-bridge-mist bg-white text-bridge-ink hover:bg-bridge-sand/60"
                         }`}
                       >
                         {c.label}
@@ -136,7 +136,7 @@ export default function CreateRoomPage() {
                       {t.create.maxPeopleNote} ({ROOM_PARTICIPANT_CAP_MIN}–{ROOM_PARTICIPANT_CAP_MAX})
                     </span>
                     <select
-                      className="mt-2 w-full rounded-lg border border-bridge-mist bg-white px-3 py-2 text-sm text-bridge-ink"
+                      className="mt-2 h-11 w-full rounded-lg border border-bridge-mist bg-white px-3 text-sm text-bridge-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bridge-sage/25"
                       value={maxParticipants}
                       onChange={(e) => setMaxParticipants(Number(e.target.value))}
                       disabled={loading}
@@ -155,11 +155,11 @@ export default function CreateRoomPage() {
                   </label>
                 )}
                 {error && (
-                  <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-bridge-warn">
+                  <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
                     {error}
                   </p>
                 )}
-                <Button type="submit" disabled={loading} className="w-full rounded-full">
+                <Button type="submit" size="lg" disabled={loading} className="w-full">
                   {loading ? t.create.submitting : t.create.submit}
                 </Button>
               </form>

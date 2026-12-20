@@ -94,10 +94,10 @@ export function PaywallModal({
           </p>
           {err && <p className="text-sm text-red-700">{err}</p>}
           <div className="flex flex-wrap gap-2">
-            <Button className="rounded-full" disabled={busy} onClick={() => void startCheckout()}>
+            <Button disabled={busy} onClick={() => void startCheckout()}>
               {busy ? "Redirecting…" : "Continue to checkout"}
             </Button>
-            <Button variant="secondary" className="rounded-full" type="button" onClick={onClose}>
+            <Button variant="secondary" type="button" onClick={onClose}>
               Not now
             </Button>
           </div>

@@ -35,7 +35,7 @@ export function IntakePartnerStatusBanner({
   if (!meDone && allOthersDone) {
     return (
       <div
-        className="mb-4 flex gap-3 rounded-2xl border border-bridge-sage/35 bg-bridge-sage/[0.12] p-4 text-sm text-bridge-ink shadow-sm"
+        className="flex gap-3 rounded-xl border border-bridge-sage/25 bg-bridge-honey p-4 text-sm text-bridge-ink"
         role="status"
         aria-live="polite"
       >
@@ -54,14 +54,14 @@ export function IntakePartnerStatusBanner({
   if (!meDone && incomplete.length > 0) {
     return (
       <div
-        className="mb-4 flex gap-3 rounded-2xl border border-sky-200/90 bg-sky-50/90 p-4 text-sm text-sky-950 shadow-sm"
+        className="flex gap-3 rounded-xl border border-bridge-mist bg-white p-4 text-sm text-bridge-ink shadow-bridge"
         role="status"
         aria-live="polite"
       >
-        <Bell className="mt-0.5 h-5 w-5 shrink-0 text-sky-700" aria-hidden />
+        <Bell className="mt-0.5 h-5 w-5 shrink-0 text-bridge-sage" aria-hidden />
         <div>
-          <p className="font-semibold text-sky-950">Update for you</p>
-          <p className="mt-1 leading-relaxed text-sky-900/90">
+          <p className="font-semibold text-bridge-ink">Update for you</p>
+          <p className="mt-1 leading-relaxed text-bridge-stone">
             <span className="font-medium">{listNames(incomplete)}</span>
             {incomplete.length === 1 ? " is " : " are "}
             still in their <strong>private background</strong> session with Bridge. Nothing they say
@@ -76,7 +76,7 @@ export function IntakePartnerStatusBanner({
   if (meDone && incomplete.length > 0) {
     return (
       <div
-        className="mb-4 flex gap-3 rounded-2xl border border-bridge-sage/35 bg-bridge-sage/[0.12] p-4 text-sm text-bridge-ink shadow-sm"
+        className="flex gap-3 rounded-xl border border-bridge-sage/25 bg-bridge-honey p-4 text-sm text-bridge-ink"
         role="status"
         aria-live="polite"
       >

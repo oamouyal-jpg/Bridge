@@ -8,23 +8,23 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["var(--font-dm-sans)", "system-ui", "sans-serif"],
-        display: ["var(--font-fraunces)", "Georgia", "serif"],
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        display: ["var(--font-sans)", "system-ui", "sans-serif"],
       },
       colors: {
         bridge: {
-          cream: "#fffbf7",
-          sand: "#f5ebe3",
-          mist: "#ead9cc",
-          stone: "#8a7f76",
-          ink: "#2f2823",
-          sage: "#6d8569",
-          sageMuted: "#9aab99",
-          blush: "#c4a89a",
+          cream: "#f7f8fa",
+          sand: "#eef1f4",
+          mist: "#e2e6eb",
+          stone: "#5b6573",
+          ink: "#111827",
+          sage: "#0f766e",
+          sageMuted: "#3f7f78",
+          blush: "#cbd5e1",
           warn: "#b45309",
-          honey: "#fff4e8",
-          peach: "#ffd6c4",
-          clay: "#5c4f47",
+          honey: "#f0f7f6",
+          peach: "#d5ebe8",
+          clay: "#374151",
         },
       },
       keyframes: {
@@ -53,10 +53,10 @@ const config: Config = {
       },
       boxShadow: {
         bridge:
-          "0 2px 4px rgba(47, 40, 35, 0.04), 0 14px 36px -12px rgba(47, 40, 35, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.92)",
+          "0 1px 2px rgba(17, 24, 39, 0.04), 0 4px 16px -6px rgba(17, 24, 39, 0.08)",
         "bridge-lift":
-          "0 8px 24px -8px rgba(47, 40, 35, 0.08), 0 28px 70px -24px rgba(47, 40, 35, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.88)",
-        "bridge-inset": "inset 0 1px 2px rgba(47, 40, 35, 0.06)",
+          "0 2px 6px rgba(17, 24, 39, 0.05), 0 16px 40px -16px rgba(17, 24, 39, 0.14)",
+        "bridge-inset": "inset 0 1px 2px rgba(17, 24, 39, 0.04)",
       },
     },
   },

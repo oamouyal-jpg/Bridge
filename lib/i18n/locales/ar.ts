@@ -114,7 +114,10 @@ export const ar: BridgeMessages = {
   create: en.create,
   join: en.join,
   download: en.download,
-  room: en.room,
+  room: {
+    ...en.room,
+    steps: { private: "محادثة خاصة", shared: "محادثة مشتركة", summary: "الملخص" },
+  },
   intakeChat: en.intakeChat,
   composer: en.composer,
   sharedThread: en.sharedThread,

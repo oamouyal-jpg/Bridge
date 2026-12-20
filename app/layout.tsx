@@ -1,18 +1,12 @@
 import type { Metadata } from "next";
-import { DM_Sans, Fraunces } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import "./bridge-surface.css";
 import { BridgeLocaleProvider } from "@/components/i18n/BridgeLocaleProvider";
 
-const dmSans = DM_Sans({
+const inter = Inter({
   subsets: ["latin", "latin-ext"],
-  variable: "--font-dm-sans",
-  display: "swap",
-});
-
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-fraunces",
+  variable: "--font-sans",
   display: "swap",
 });
 
@@ -67,15 +61,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${dmSans.variable} ${fraunces.variable}`}>
+    <html lang="en" className={inter.variable}>
       {/* Fallback if Tailwind/CSS chunks fail to load (e.g. broken .next cache) */}
       <body
         className="font-sans antialiased"
         style={{
           margin: 0,
-          background: "#fffbf7",
-          color: "#2f2823",
-          fontFamily: "var(--font-dm-sans), system-ui, sans-serif",
+          background: "#f7f8fa",
+          color: "#111827",
+          fontFamily: "var(--font-sans), system-ui, sans-serif",
         }}
       >
         <BridgeLocaleProvider>{children}</BridgeLocaleProvider>

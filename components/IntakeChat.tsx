@@ -3,7 +3,8 @@
 import { roomFetch } from "@/lib/bridge-session";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Lock, SendHorizontal } from "lucide-react";
+import { BrandIcon } from "@/components/BrandMark";
 import { Textarea } from "@/components/ui/textarea";
 import { VoiceInputControl, type VoiceInputHandle } from "@/components/VoiceInputControl";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
@@ -109,38 +110,61 @@ export function IntakeChat({
   }
 
   return (
-    <Card className="border-bridge-mist bg-white">
-      <CardContent className="space-y-4 p-5 sm:p-6">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-bridge-sageMuted">
-            {t.intakeChat.header}
-          </p>
-          <p className="mt-1 text-sm text-bridge-stone">{t.intakeChat.privacyNote}</p>
+    <section className="overflow-hidden rounded-xl border border-bridge-mist bg-white shadow-bridge">
+      <header className="flex items-start gap-3 border-b border-bridge-mist px-5 py-4">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-bridge-sage text-white">
+          <Lock className="h-4 w-4" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold text-bridge-ink">{t.intakeChat.header}</h2>
+          <p className="mt-0.5 text-xs leading-relaxed text-bridge-stone">{t.intakeChat.privacyNote}</p>
         </div>
-        <div
-          ref={scrollRef}
-          className="max-h-[55vh] min-h-[180px] space-y-3 overflow-y-auto rounded-xl border border-bridge-mist bg-white p-3 sm:max-h-[420px]"
-        >
-          {messages.map((m) => (
+      </header>
+
+      <div
+        ref={scrollRef}
+        className="max-h-[55vh] min-h-[240px] space-y-3 overflow-y-auto bg-bridge-cream/60 px-4 py-5 sm:max-h-[460px] sm:px-5"
+        aria-live="polite"
+      >
+        {messages.map((m) =>
+          m.role === "assistant" ? (
+            <div key={m.id} className="flex max-w-[88%] items-end gap-2">
+              <BrandIcon className="h-7 w-7 rounded-full [&_svg]:h-4 [&_svg]:w-4" />
+              <div dir="auto" className="whitespace-pre-wrap rounded-2xl rounded-bl-md border border-bridge-mist bg-white px-4 py-2.5 text-[0.9375rem] leading-relaxed text-bridge-ink shadow-sm rtl:rounded-bl-2xl rtl:rounded-br-md">
+                {m.content}
+              </div>
+            </div>
+          ) : (
             <div
               key={m.id}
-              className={`max-w-[95%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${
-                m.role === "assistant"
-                  ? "bg-white text-bridge-ink shadow-sm"
-                  : "ml-auto bg-bridge-ink text-bridge-cream"
-              }`}
+              dir="auto"
+              className="ms-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-bridge-ink px-4 py-2.5 text-[0.9375rem] leading-relaxed text-white rtl:rounded-br-2xl rtl:rounded-bl-md"
             >
               {m.content}
             </div>
-          ))}
-          {busy && <p className="text-xs text-bridge-stone">{t.intakeChat.thinking}</p>}
-        </div>
-        {error && (
-          <p className="text-sm text-red-700">{error}</p>
+          )
         )}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
+        {busy && (
+          <div className="flex items-center gap-2 text-xs text-bridge-stone">
+            <span className="flex gap-1" aria-hidden>
+              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-bridge-stone/60 [animation-delay:-0.3s]" />
+              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-bridge-stone/60 [animation-delay:-0.15s]" />
+              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-bridge-stone/60" />
+            </span>
+            {t.intakeChat.thinking}
+          </div>
+        )}
+      </div>
+
+      <div className="border-t border-bridge-mist p-3 sm:p-4">
+        {error && (
+          <p className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="rounded-xl border border-bridge-mist bg-white transition-shadow focus-within:border-bridge-sage/60 focus-within:ring-2 focus-within:ring-bridge-sage/20">
           <Textarea
-            className="min-h-[80px] sm:min-h-[140px] sm:flex-1"
+            className="min-h-[76px] resize-none border-0 bg-transparent shadow-none focus-visible:ring-0"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
@@ -151,24 +175,29 @@ export function IntakeChat({
                 if (!busy && input.trim()) void send();
               }
             }}
+            dir={input ? "auto" : undefined}
             enterKeyHint="send"
             placeholder={t.intakeChat.placeholder}
+            aria-label={t.intakeChat.placeholder}
             disabled={busy}
           />
-          <VoiceInputControl
-            roomId={roomId}
-            ref={voiceRef}
-            className="sm:w-[min(260px,100%)] sm:shrink-0"
-            value={input}
-            onChange={setInput}
-            disabled={busy}
-            compact
-          />
+          <div className="flex items-center justify-between gap-2 px-2 pb-2">
+            <VoiceInputControl
+              roomId={roomId}
+              ref={voiceRef}
+              value={input}
+              onChange={setInput}
+              disabled={busy}
+              variant="button"
+              compact
+            />
+            <Button type="button" size="sm" disabled={busy || !input.trim()} onClick={send}>
+              {busy ? t.intakeChat.sending : t.intakeChat.send}
+              <SendHorizontal className="rtl:rotate-180" aria-hidden />
+            </Button>
+          </div>
         </div>
-        <Button type="button" className="w-full rounded-full" disabled={busy} onClick={send}>
-          {busy ? t.intakeChat.sending : t.intakeChat.send}
-        </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

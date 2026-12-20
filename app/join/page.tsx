@@ -1,13 +1,12 @@
 "use client";
 
-import { BackHomeLink } from "@/components/BackHomeLink";
+import { AppTopBar } from "@/components/AppTopBar";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { WarmPageFrame } from "@/components/WarmPageFrame";
-import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 import { saveSession } from "@/lib/bridge-session";
 
@@ -18,11 +17,19 @@ export default function JoinRoomPage() {
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const nameRef = useRef<HTMLInputElement | null>(null);
+  const codeRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const fromLink = params.get("code")?.trim();
-    if (fromLink) setCode(fromLink);
+    // Arriving from an invite link: the code is filled in, so go straight to the name.
+    if (fromLink) {
+      setCode(fromLink);
+      nameRef.current?.focus();
+    } else {
+      codeRef.current?.focus();
+    }
   }, []);
 
   async function onSubmit(e: React.FormEvent) {
@@ -59,18 +66,15 @@ export default function JoinRoomPage() {
 
   return (
     <WarmPageFrame>
-      <main className="min-h-svh px-4 py-12 sm:py-20">
+      <AppTopBar />
+      <main className="px-4 py-10 sm:py-16">
         <div className="mx-auto max-w-lg">
-          <div className="flex items-center justify-between">
-            <BackHomeLink label={t.common.backHome} />
-            <LanguageSwitcher />
-          </div>
-          <Card className="mt-6 border-bridge-mist shadow-[0_20px_60px_-24px_rgba(47,40,35,0.1)]">
-            <CardHeader>
-              <CardTitle className="font-display text-2xl">{t.join.title}</CardTitle>
+          <Card className="shadow-bridge-lift">
+            <CardHeader className="space-y-2 p-6 sm:p-8 sm:pb-6">
+              <CardTitle className="text-2xl">{t.join.title}</CardTitle>
               <CardDescription>{t.join.description}</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-6 pt-0 sm:p-8 sm:pt-0">
               <form onSubmit={onSubmit} className="space-y-5">
                 <label className="block text-sm font-medium text-bridge-ink">
                   {t.join.inviteCodeLabel}
@@ -78,7 +82,11 @@ export default function JoinRoomPage() {
                     required
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
-                    className="mt-2 font-mono"
+                    ref={codeRef}
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    className="mt-2 font-mono tracking-wider"
                     placeholder={t.join.inviteCodePlaceholder}
                     disabled={loading}
                   />
@@ -87,6 +95,8 @@ export default function JoinRoomPage() {
                   {t.join.displayNameLabel}
                   <Input
                     required
+                    ref={nameRef}
+                    autoComplete="given-name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className="mt-2"
@@ -94,11 +104,11 @@ export default function JoinRoomPage() {
                   />
                 </label>
                 {error && (
-                  <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-bridge-warn">
+                  <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
                     {error}
                   </p>
                 )}
-                <Button type="submit" disabled={loading} className="w-full rounded-full">
+                <Button type="submit" size="lg" disabled={loading} className="w-full">
                   {loading ? t.join.submitting : t.join.submit}
                 </Button>
               </form>
