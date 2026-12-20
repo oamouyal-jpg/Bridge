@@ -257,4 +257,22 @@ export type BridgeMessages = {
     contextHeading: string;
     contextClose: string;
   };
+  voice: {
+    idle: string;
+    idleShort: string;
+    recording: string;
+    recordingShort: string;
+    transcribing: string;
+    startTitle: string;
+    stopTitle: string;
+    unsupported: string;
+    errPermission: string;
+    errFailed: string;
+    errTooLong: string;
+    errEmpty: string;
+    listen: string;
+    stopListening: string;
+    loadingAudio: string;
+    listenFailed: string;
+  };
 };

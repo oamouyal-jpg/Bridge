@@ -250,6 +250,7 @@ export function PrivateComposer({
             disabled={busy || disabled || messageBlocked || Boolean(preview)}
           />
           <VoiceInputControl
+            roomId={roomId}
             ref={voiceRef}
             className="lg:w-[min(280px,100%)] lg:shrink-0"
             value={draft}

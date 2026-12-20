@@ -3,6 +3,7 @@
 import { roomFetch } from "@/lib/bridge-session";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ListenButton } from "@/components/ListenButton";
 import { Card, CardContent } from "@/components/ui/card";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 import { localeToHtmlLang } from "@/lib/i18n";
@@ -126,12 +127,13 @@ export function SharedThread({
                       {t.sharedThread.intentLabel}: {m.detectedIntent}
                     </span>
                   )}
+                  <ListenButton roomId={roomId} messageId={m.id} className="ms-auto" />
                   {isFromOther && (
                     <Button
                       type="button"
                       size="sm"
                       variant="ghost"
-                      className="ml-auto rounded-full px-3 py-0 text-[11px] font-medium text-bridge-ink hover:text-bridge-sage"
+                      className="rounded-full px-3 py-0 text-[11px] font-medium text-bridge-ink hover:text-bridge-sage"
                       onClick={() => void loadPerspective(m.id)}
                     >
                       {t.sharedThread.readWithContext}

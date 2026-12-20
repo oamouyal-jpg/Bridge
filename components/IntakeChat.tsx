@@ -156,6 +156,7 @@ export function IntakeChat({
             disabled={busy}
           />
           <VoiceInputControl
+            roomId={roomId}
             ref={voiceRef}
             className="sm:w-[min(260px,100%)] sm:shrink-0"
             value={input}
