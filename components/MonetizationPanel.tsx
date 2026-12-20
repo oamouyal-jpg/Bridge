@@ -4,6 +4,7 @@ import { roomFetch } from "@/lib/bridge-session";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 import type {
   AdvancedInsightReport,
   PaymentProductType,
@@ -48,6 +49,14 @@ export function MonetizationPanel({
   onPaywall: (p: PaymentProductType) => void;
   onRefresh: () => Promise<void>;
 }) {
+  const { t } = useBridgeLocale();
+  const p = t.panels;
+  const resolutionLabel: Record<ResolutionGenerationType, string> = {
+    repair: p.repair,
+    boundary: p.boundary,
+    closure: p.closure,
+    prepare_meeting: p.prepareMeeting,
+  };
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -73,10 +82,10 @@ export function MonetizationPanel({
         onPaywall("resolution");
         return;
       }
-      if (!res.ok) throw new Error((data as { error?: string }).error ?? "Failed");
+      if (!res.ok) throw new Error((data as { error?: string }).error ?? p.error);
       await onRefresh();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Error");
+      setErr(e instanceof Error ? e.message : p.error);
     } finally {
       setBusy(null);
     }
@@ -94,10 +103,10 @@ export function MonetizationPanel({
         onPaywall("insight");
         return;
       }
-      if (!res.ok) throw new Error(data.error ?? "Failed");
+      if (!res.ok) throw new Error(data.error ?? p.error);
       await onRefresh();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Error");
+      setErr(e instanceof Error ? e.message : p.error);
     } finally {
       setBusy(null);
     }
@@ -115,10 +124,10 @@ export function MonetizationPanel({
         onPaywall("prepare");
         return;
       }
-      if (!res.ok) throw new Error(data.error ?? "Failed");
+      if (!res.ok) throw new Error(data.error ?? p.error);
       await onRefresh();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Error");
+      setErr(e instanceof Error ? e.message : p.error);
     } finally {
       setBusy(null);
     }
@@ -136,20 +145,20 @@ export function MonetizationPanel({
           <CardContent className="space-y-2 p-4 text-sm text-bridge-stone">
             {showResolutionPrompt && (
               <p>
-                <span className="font-medium text-bridge-ink">Want help resolving this properly?</span>{" "}
-                Structured outcomes are available when you&apos;re ready.
+                <span className="font-medium text-bridge-ink">{p.promptResolveTitle}</span>{" "}
+                {p.promptResolveBody}
               </p>
             )}
             {showEscalationPrompt && (
               <p>
-                <span className="font-medium text-bridge-ink">Need help de-escalating safely?</span>{" "}
-                A calmer script or boundary can reduce heat without cutting honesty.
+                <span className="font-medium text-bridge-ink">{p.promptDeescalateTitle}</span>{" "}
+                {p.promptDeescalateBody}
               </p>
             )}
             {showStallPrompt && (
               <p>
-                <span className="font-medium text-bridge-ink">Want a structured way forward?</span>{" "}
-                Turn traction into a plan you can actually use.
+                <span className="font-medium text-bridge-ink">{p.promptStructuredTitle}</span>{" "}
+                {p.promptStructuredBody}
               </p>
             )}
           </CardContent>
@@ -158,11 +167,9 @@ export function MonetizationPanel({
 
       <Card className="border-bridge-mist bg-white">
         <CardHeader>
-          <CardTitle className="font-display text-lg">Outcomes & clarity</CardTitle>
+          <CardTitle className="font-display text-lg">{p.outcomesTitle}</CardTitle>
           <p className="text-sm text-bridge-stone">
-            {freeMode
-              ? "Every tool here is available — use what helps. These are ways to turn the conversation into something actionable."
-              : "Free tier covers communication. Paid adds resolution tools, deeper insight, and longer sessions."}
+            {freeMode ? p.outcomesFreeBlurb : p.outcomesPaidBlurb}
           </p>
         </CardHeader>
         <CardContent className="space-y-4 text-sm">
@@ -171,13 +178,13 @@ export function MonetizationPanel({
             messagesRemaining <= 5 &&
             messagesRemaining > 0 && (
               <p className="rounded-xl bg-amber-50 px-3 py-2 text-amber-950">
-                {messagesRemaining} free mediated messages left in this room.
+                {p.messagesLeft.replace("{n}", String(messagesRemaining))}
               </p>
             )}
           {err && <p className="text-red-700">{err}</p>}
 
           <div>
-            <p className="font-medium text-bridge-ink">Want help turning this into a real resolution?</p>
+            <p className="font-medium text-bridge-ink">{p.resolutionHeading}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               <Button
                 size="sm"
@@ -185,7 +192,7 @@ export function MonetizationPanel({
                 disabled={!!busy}
                 onClick={() => void resolution("repair")}
               >
-                {busy === "resolution-repair" ? "…" : "Repair conversation"}
+                {busy === "resolution-repair" ? "…" : p.repair}
               </Button>
               <Button
                 size="sm"
@@ -193,7 +200,7 @@ export function MonetizationPanel({
                 disabled={!!busy}
                 onClick={() => void resolution("boundary")}
               >
-                Boundary message
+                {busy === "resolution-boundary" ? "…" : p.boundary}
               </Button>
               <Button
                 size="sm"
@@ -201,7 +208,7 @@ export function MonetizationPanel({
                 disabled={!!busy}
                 onClick={() => void resolution("closure")}
               >
-                Closure conversation
+                {busy === "resolution-closure" ? "…" : p.closure}
               </Button>
               <Button
                 size="sm"
@@ -209,31 +216,31 @@ export function MonetizationPanel({
                 disabled={!!busy}
                 onClick={() => void resolution("prepare_meeting")}
               >
-                Prepare for in-person discussion
+                {busy === "resolution-prepare_meeting" ? "…" : p.prepareMeeting}
               </Button>
             </div>
             {!freeMode && (
-              <p className="mt-1 text-xs text-bridge-stone">Credits: {credits.resolution}</p>
+              <p className="mt-1 text-xs text-bridge-stone">{p.credits.replace("{n}", String(credits.resolution))}</p>
             )}
           </div>
 
           <div className="border-t border-bridge-mist pt-3">
-            <p className="font-medium text-bridge-ink">Understand what&apos;s really happening here</p>
+            <p className="font-medium text-bridge-ink">{p.insightHeading}</p>
             <Button
               size="sm"
               className="mt-2"
               disabled={!!busy}
               onClick={() => void insightReport()}
             >
-              {busy === "insight" ? "…" : "Advanced insight report"}
+              {busy === "insight" ? "…" : p.insightButton}
             </Button>
             {!freeMode && (
-              <p className="mt-1 text-xs text-bridge-stone">Credits: {credits.insightReport}</p>
+              <p className="mt-1 text-xs text-bridge-stone">{p.credits.replace("{n}", String(credits.insightReport))}</p>
             )}
           </div>
 
           <div className="border-t border-bridge-mist pt-3">
-            <p className="font-medium text-bridge-ink">Prepare for a real conversation</p>
+            <p className="font-medium text-bridge-ink">{p.prepareHeading}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               <Button
                 size="sm"
@@ -241,7 +248,7 @@ export function MonetizationPanel({
                 disabled={!!busy}
                 onClick={() => void prepare("in_person")}
               >
-                In-person
+                {p.inPerson}
               </Button>
               <Button
                 size="sm"
@@ -249,7 +256,7 @@ export function MonetizationPanel({
                 disabled={!!busy}
                 onClick={() => void prepare("phone")}
               >
-                Phone call
+                {p.phone}
               </Button>
               <Button
                 size="sm"
@@ -257,12 +264,12 @@ export function MonetizationPanel({
                 disabled={!!busy}
                 onClick={() => void prepare("final_message")}
               >
-                Final message
+                {p.finalMessage}
               </Button>
             </div>
             {!freeMode && (
               <p className="mt-1 text-xs text-bridge-stone">
-                Credits: {credits.prepareConversation}
+                {p.credits.replace("{n}", String(credits.prepareConversation))}
               </p>
             )}
           </div>
@@ -274,24 +281,23 @@ export function MonetizationPanel({
                 variant="secondary"
                 onClick={() => onPaywall("extend_session")}
               >
-                +30 messages
+                {p.plus30}
               </Button>
               <Button
                 size="sm"
                 variant="secondary"
                 onClick={() => onPaywall("subscription")}
               >
-                Unlimited (monthly)
+                {p.unlimited}
               </Button>
               {(isBusiness || entitlements.businessMode) && (
                 <p className="w-full text-xs text-bridge-sage">
-                  Business mode {entitlements.businessMode ? "active" : "available after purchase"} —
-                  neutral tone and optional HR summary.
+                  {entitlements.businessMode ? p.businessActive : p.businessAvailable}
                 </p>
               )}
               {isBusiness && !entitlements.businessMode && (
                 <Button size="sm" onClick={() => onPaywall("business")}>
-                  Unlock team pack
+                  {p.unlockTeam}
                 </Button>
               )}
             </div>
@@ -299,11 +305,11 @@ export function MonetizationPanel({
 
           {resolutionOutputs.length > 0 && (
             <div className="rounded-xl border border-bridge-mist bg-bridge-cream/40 p-3 text-xs">
-              <p className="font-medium text-bridge-ink">Recent resolution outputs</p>
-              <ul className="mt-2 list-disc space-y-1 pl-4 text-bridge-stone">
+              <p className="font-medium text-bridge-ink">{p.recentOutputs}</p>
+              <ul className="mt-2 list-disc space-y-1 ps-4 text-bridge-stone">
                 {resolutionOutputs.slice(-3).map((r) => (
                   <li key={r.createdAt + r.type}>
-                    <span className="font-medium">{r.type}</span>: {r.title}
+                    <span className="font-medium">{resolutionLabel[r.type] ?? r.type}</span>: {r.title}
                   </li>
                 ))}
               </ul>
@@ -312,7 +318,7 @@ export function MonetizationPanel({
 
           {latestInsightReport && (
             <div className="rounded-xl border border-bridge-mist bg-bridge-cream/40 p-3 text-xs text-bridge-stone">
-              <p className="font-medium text-bridge-ink">Latest insight report</p>
+              <p className="font-medium text-bridge-ink">{p.latestInsight}</p>
               <p className="mt-2">{latestInsightReport.summary}</p>
             </div>
           )}

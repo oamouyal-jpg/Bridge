@@ -63,7 +63,7 @@ export function PrivateComposer({
         body: JSON.stringify({ participantId, draft, kind }),
       });
       const data = (await res.json()) as { error?: string; draft?: string };
-      if (!res.ok) throw new Error(data.error ?? "Could not rewrite.");
+      if (!res.ok) throw new Error(data.error ?? t.panels.error);
       if (data.draft) setDraft(data.draft);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Rewrite failed.");
@@ -116,7 +116,7 @@ export function PrivateComposer({
         setError(t.composer.messageBlocked);
         return;
       }
-      if (!res.ok) throw new Error(data.error ?? "Could not send.");
+      if (!res.ok) throw new Error(data.error ?? t.panels.error);
 
       if (data.ok === false && data.phase === "safety") {
         setError(data.safety?.userMessage ?? "Safety pause — please revise or seek human support.");
@@ -141,7 +141,7 @@ export function PrivateComposer({
         setEditingPreview(false);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Send failed.");
+      setError(e instanceof Error ? e.message : t.panels.error);
     } finally {
       setBusy(false);
     }
@@ -187,7 +187,7 @@ export function PrivateComposer({
         phase?: string;
         safety?: { userMessage?: string };
       };
-      if (!res.ok) throw new Error(data.error ?? "Could not send.");
+      if (!res.ok) throw new Error(data.error ?? t.panels.error);
       if (data.ok === false && data.phase === "safety") {
         setError(data.safety?.userMessage ?? "Safety pause — please revise or seek human support.");
         return;
@@ -197,7 +197,7 @@ export function PrivateComposer({
       setDraft("");
       await onSent();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Send failed.");
+      setError(e instanceof Error ? e.message : t.panels.error);
     } finally {
       setBusy(false);
     }

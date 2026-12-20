@@ -2,6 +2,7 @@
 
 import { Bell } from "lucide-react";
 import type { Participant, RoomStatus } from "@/lib/types";
+import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 
 type OtherLite = { displayName: string; intakeCompleted: boolean };
 
@@ -17,6 +18,8 @@ export function IntakePartnerStatusBanner({
   me?: Participant;
   others?: OtherLite[];
 }) {
+  const { t } = useBridgeLocale();
+  const p = t.panels;
   if (roomStatus !== "intake_in_progress") return null;
   if (!others?.length) return null;
 
@@ -28,71 +31,29 @@ export function IntakePartnerStatusBanner({
 
   const listNames = (arr: OtherLite[], max = 4) => {
     const labels = arr.slice(0, max).map((o) => o.displayName);
-    const extra = arr.length > max ? ` +${arr.length - max} more` : "";
+    const extra = arr.length > max ? ` ${p.moreNames.replace("{n}", String(arr.length - max))}` : "";
     return labels.join(", ") + extra;
   };
 
-  if (!meDone && allOthersDone) {
-    return (
-      <div
-        className="flex gap-3 rounded-xl border border-bridge-sage/25 bg-bridge-honey p-4 text-sm text-bridge-ink"
-        role="status"
-        aria-live="polite"
-      >
-        <Bell className="mt-0.5 h-5 w-5 shrink-0 text-bridge-sage" aria-hidden />
-        <div>
-          <p className="font-semibold">Update for you</p>
-          <p className="mt-1 leading-relaxed text-bridge-stone">
-            Everyone else has finished their private background. Take your time with yours — when
-            you&apos;re done too, you&apos;ll unlock the next step <strong>together</strong>.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const many = incomplete.length > 1;
+  const names = listNames(incomplete);
+  const body = !meDone && allOthersDone
+    ? p.partnerOthersDone
+    : !meDone
+      ? (many ? p.partnerStillInMany : p.partnerStillInOne).replace("{names}", names)
+      : (many ? p.partnerMeDoneMany : p.partnerMeDoneOne).replace("{names}", names);
 
-  if (!meDone && incomplete.length > 0) {
-    return (
-      <div
-        className="flex gap-3 rounded-xl border border-bridge-mist bg-white p-4 text-sm text-bridge-ink shadow-bridge"
-        role="status"
-        aria-live="polite"
-      >
-        <Bell className="mt-0.5 h-5 w-5 shrink-0 text-bridge-sage" aria-hidden />
-        <div>
-          <p className="font-semibold text-bridge-ink">Update for you</p>
-          <p className="mt-1 leading-relaxed text-bridge-stone">
-            <span className="font-medium">{listNames(incomplete)}</span>
-            {incomplete.length === 1 ? " is " : " are "}
-            still in their <strong>private background</strong> session with Bridge. Nothing they say
-            here is visible to you yet. You&apos;ll move to the next stage when{" "}
-            <strong>this step is done for each of you</strong>.
-          </p>
-        </div>
+  return (
+    <div
+      className="flex gap-3 rounded-xl border border-bridge-sage/25 bg-bridge-honey p-4 text-sm text-bridge-ink"
+      role="status"
+      aria-live="polite"
+    >
+      <Bell className="mt-0.5 h-5 w-5 shrink-0 text-bridge-sage" aria-hidden />
+      <div>
+        <p className="font-semibold">{p.partnerUpdate}</p>
+        <p className="mt-1 leading-relaxed text-bridge-stone">{body}</p>
       </div>
-    );
-  }
-
-  if (meDone && incomplete.length > 0) {
-    return (
-      <div
-        className="flex gap-3 rounded-xl border border-bridge-sage/25 bg-bridge-honey p-4 text-sm text-bridge-ink"
-        role="status"
-        aria-live="polite"
-      >
-        <Bell className="mt-0.5 h-5 w-5 shrink-0 text-bridge-sage" aria-hidden />
-        <div>
-          <p className="font-semibold">Update for you</p>
-          <p className="mt-1 leading-relaxed text-bridge-stone">
-            You&apos;re done with your private intake.{" "}
-            <span className="font-medium text-bridge-ink">{listNames(incomplete)}</span>{" "}
-            {incomplete.length === 1 ? "is" : "are"} still finishing theirs — the shared step unlocks
-            when everyone is ready.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  return null;
+    </div>
+  );
 }

@@ -290,4 +290,81 @@ export type BridgeMessages = {
     loadingAudio: string;
     listenFailed: string;
   };
+  /** In-room side panels: options, guidance, safety, partner status. */
+  panels: {
+    outcomesTitle: string;
+    outcomesFreeBlurb: string;
+    outcomesPaidBlurb: string;
+    promptResolveTitle: string;
+    promptResolveBody: string;
+    promptDeescalateTitle: string;
+    promptDeescalateBody: string;
+    promptStructuredTitle: string;
+    promptStructuredBody: string;
+    /** {n} = messages remaining */
+    messagesLeft: string;
+    resolutionHeading: string;
+    repair: string;
+    boundary: string;
+    closure: string;
+    prepareMeeting: string;
+    /** {n} = credit count */
+    credits: string;
+    insightHeading: string;
+    insightButton: string;
+    prepareHeading: string;
+    inPerson: string;
+    phone: string;
+    finalMessage: string;
+    plus30: string;
+    unlimited: string;
+    businessActive: string;
+    businessAvailable: string;
+    unlockTeam: string;
+    recentOutputs: string;
+    latestInsight: string;
+    guidanceTitle: string;
+    guidanceEmpty: string;
+    safetyTitle: string;
+    safetyLevel: string;
+    /** {score}, {time} */
+    safetyScore: string;
+    safetyGuidance: string;
+    partnerUpdate: string;
+    partnerOthersDone: string;
+    /** {names} = one person's name */
+    partnerStillInOne: string;
+    /** {names} = comma-separated names */
+    partnerStillInMany: string;
+    partnerMeDoneOne: string;
+    partnerMeDoneMany: string;
+    /** {n} = how many more names were left out */
+    moreNames: string;
+    error: string;
+  };
+  paywall: {
+    titles: {
+      resolution: string;
+      insight: string;
+      extend_session: string;
+      subscription: string;
+      business: string;
+      prepare: string;
+    };
+    blurbs: {
+      resolution: string;
+      insight: string;
+      extend_session: string;
+      subscription: string;
+      business: string;
+      prepare: string;
+    };
+    /** {price} = formatted price */
+    unlockFor: string;
+    perMonth: string;
+    checkout: string;
+    redirecting: string;
+    notNow: string;
+    footnote: string;
+  };
 };

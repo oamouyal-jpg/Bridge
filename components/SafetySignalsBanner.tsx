@@ -1,4 +1,7 @@
+"use client";
+
 import { cn } from "@/lib/utils";
+import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 import type { RoomRiskState } from "@/lib/types";
 
 const levelStyles: Record<
@@ -26,6 +29,7 @@ const levelStyles: Record<
 };
 
 export function SafetySignalsBanner({ risk }: { risk: RoomRiskState }) {
+  const { t } = useBridgeLocale();
   // A low reading is the normal state of a calm conversation; showing a
   // yellow "escalation" banner for it only alarms people.
   if (risk.level === "low") return null;
@@ -35,7 +39,7 @@ export function SafetySignalsBanner({ risk }: { risk: RoomRiskState }) {
   return (
     <div
       className={cn(
-        "rounded-2xl border p-4 shadow-sm",
+        "rounded-xl border p-4 shadow-sm",
         st.border,
         st.bg
       )}
@@ -45,11 +49,11 @@ export function SafetySignalsBanner({ risk }: { risk: RoomRiskState }) {
       <div className="flex flex-wrap items-center gap-3">
         <span
           className={cn("h-3 w-3 shrink-0 rounded-full", st.dot)}
-          title="Safety signal level"
+          title={t.panels.safetyLevel}
         />
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-wide text-bridge-ink/80">
-            Safety signals
+            {t.panels.safetyTitle}
           </p>
           <p className="mt-1 text-sm font-medium leading-snug text-bridge-ink">{risk.message}</p>
           <div className="mt-2 h-2 w-full max-w-xs overflow-hidden rounded-full bg-white">
@@ -59,13 +63,21 @@ export function SafetySignalsBanner({ risk }: { risk: RoomRiskState }) {
             />
           </div>
           <p className="mt-1 text-xs text-bridge-stone">
-            Score {risk.score}/100 · Updated {new Date(risk.lastUpdated).toLocaleTimeString(document.documentElement.lang || undefined, { hour: "numeric", minute: "2-digit" })}
+            {t.panels.safetyScore
+              .replace("{score}", String(risk.score))
+              .replace(
+                "{time}",
+                new Date(risk.lastUpdated).toLocaleTimeString(document.documentElement.lang || undefined, {
+                  hour: "numeric",
+                  minute: "2-digit",
+                })
+              )}
           </p>
         </div>
       </div>
 
       {risk.signals.length > 0 && (
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-xs leading-relaxed text-bridge-stone">
+        <ul className="mt-3 list-disc space-y-1 ps-5 text-xs leading-relaxed text-bridge-stone">
           {risk.signals.map((s, i) => (
             <li key={`${i}-${s.slice(0, 32)}`}>{s}</li>
           ))}
@@ -74,11 +86,9 @@ export function SafetySignalsBanner({ risk }: { risk: RoomRiskState }) {
 
       {showPrivateGuidance && (
         <div className="mt-4 rounded-xl border border-white/80 bg-white p-3 text-xs leading-relaxed text-bridge-ink">
-          <p className="font-medium">Private guidance</p>
+          <p className="font-medium">{t.panels.guidanceTitle}</p>
           <p className="mt-1 text-bridge-stone">
-            Consider slowing the pace, naming boundaries clearly, and avoiding escalation — including
-            postponing in-person contact if you don&apos;t feel safe. If you fear harm, pause and reach
-            human support you trust.
+            {t.panels.safetyGuidance}
           </p>
         </div>
       )}

@@ -58,16 +58,16 @@ export function IntakeChat({
           body: JSON.stringify({ participantId }),
         });
         const data = (await res.json()) as { error?: string };
-        if (!res.ok) throw new Error(data.error ?? "Could not start intake.");
+        if (!res.ok) throw new Error(data.error ?? t.panels.error);
         await onUpdate();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Could not start.");
+        setError(e instanceof Error ? e.message : t.panels.error);
         startedRef.current = false;
       } finally {
         setBusy(false);
       }
     })();
-  }, [messages.length, participantId, roomId, onUpdate]);
+  }, [messages.length, participantId, roomId, onUpdate, t.panels.error]);
 
   async function send() {
     const text = input.trim();
@@ -91,10 +91,10 @@ export function IntakeChat({
         body: JSON.stringify({ participantId, message: text }),
       });
       const data = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(data.error ?? "Could not send.");
+      if (!res.ok) throw new Error(data.error ?? t.panels.error);
       submitted = true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not send.");
+      setError(e instanceof Error ? e.message : t.panels.error);
       setInput(text);
       setBusy(false);
       return;
