@@ -18,6 +18,7 @@ import { SafetySignalsBanner } from "@/components/SafetySignalsBanner";
 import { IntakePartnerStatusBanner } from "@/components/IntakePartnerStatusBanner";
 import { ShareInviteLinks } from "@/components/ShareInviteLinks";
 import { SessionFeedback } from "@/components/feedback/SessionFeedback";
+import { SaveRoomBanner } from "@/components/account/SaveRoomBanner";
 import type {
   AdvancedInsightReport,
   InsightCard,
@@ -58,6 +59,7 @@ type RoomPayload = {
   conflictSummary?: string;
   sharedMessages?: SharedMediatedMessage[];
   facilitatorTurns?: ClientFacilitatorTurn[];
+  mySeatSaved?: boolean;
   debrief?: SessionDebrief;
   myFeedback?: ParticipantFeedback;
   followUpDueAt?: string;
@@ -368,6 +370,7 @@ export default function RoomPage() {
         onClose={() => setPaywallProduct(null)}
       />
       <RoomHeader room={room} participantCount={participants.length} />
+      <SaveRoomBanner roomId={rawId} saved={Boolean(data.mySeatSaved)} />
 
       {room.status === "waiting_for_second_participant" && (
         <div className="mx-auto max-w-2xl px-4 py-8 text-center text-sm text-bridge-stone">

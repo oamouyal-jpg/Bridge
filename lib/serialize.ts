@@ -12,10 +12,13 @@ export function projectRoomForParticipant(aggregate: RoomAggregate, participantI
     .map((id) => aggregate.participants.get(id))
     .filter((p): p is Participant => Boolean(p));
   const cap = effectiveMessageCap(aggregate);
+  // Account ids are private; each person only learns whether their own seat is saved.
+  const strip = ({ accountId: _a, ...p }: Participant) => (void _a, p);
   return {
     room: aggregate.room,
-    me,
-    participants: ordered,
+    me: me ? strip(me) : undefined,
+    mySeatSaved: Boolean(me?.accountId),
+    participants: ordered.map(strip),
     others: [...aggregate.participants.values()]
       .filter((p) => p.id !== participantId)
       .map((p) => ({

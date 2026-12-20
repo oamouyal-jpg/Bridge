@@ -1,0 +1,247 @@
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import type { RoomAggregate } from "./store";
+
+/**
+ * Email accounts with passwordless sign-in.
+ *
+ * Sign-in: we email a one-time link (token stored only as a SHA-256 hash,
+ * valid 15 minutes, single use). Confirming it sets an HMAC-signed,
+ * httpOnly session cookie. No passwords are ever stored.
+ *
+ * Rooms: a participant can be linked to an account (`Participant.accountId`).
+ * A signed-in account may then act as that participant from any device —
+ * see `isAuthorizedParticipant` in participant-auth.ts. Linking is one-way:
+ * a participant linked to one account can't be moved to another.
+ */
+
+export const SESSION_COOKIE = "bridge_account";
+const SESSION_DAYS = 30;
+const LINK_MINUTES = 15;
+
+export type Account = { id: string; email: string; createdAt: string };
+export type AccountRoom = { roomId: string; participantId: string; linkedAt: string };
+
+interface AccountStore {
+  findByEmail(email: string): Account | undefined;
+  findById(id: string): Account | undefined;
+  create(email: string): Account;
+  saveLoginToken(hash: string, email: string, expiresAt: number): void;
+  /** Atomically marks the token used; returns its email if it was valid. */
+  consumeLoginToken(hash: string, now: number): string | undefined;
+  linkRoom(accountId: string, roomId: string, participantId: string): void;
+  rooms(accountId: string): AccountRoom[];
+}
+
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+const newId = () => `a_${randomBytes(9).toString("base64url")}`;
+
+function memoryStore(): AccountStore {
+  const KEY = "__bridge_accounts_v1__";
+  type State = {
+    accounts: Map<string, Account>;
+    tokens: Map<string, { email: string; expiresAt: number; used: boolean }>;
+    rooms: Map<string, AccountRoom[]>;
+  };
+  const g = globalThis as unknown as Record<string, State | undefined>;
+  g[KEY] ??= { accounts: new Map(), tokens: new Map(), rooms: new Map() };
+  const s = g[KEY]!;
+  return {
+    findByEmail: (email) => [...s.accounts.values()].find((a) => a.email === email),
+    findById: (id) => s.accounts.get(id),
+    create(email) {
+      const a = { id: newId(), email, createdAt: new Date().toISOString() };
+      s.accounts.set(a.id, a);
+      return a;
+    },
+    saveLoginToken: (hash, email, expiresAt) => void s.tokens.set(hash, { email, expiresAt, used: false }),
+    consumeLoginToken(hash, now) {
+      const t = s.tokens.get(hash);
+      if (!t || t.used || t.expiresAt < now) return undefined;
+      t.used = true;
+      return t.email;
+    },
+    linkRoom(accountId, roomId, participantId) {
+      const list = s.rooms.get(accountId) ?? [];
+      if (!list.some((r) => r.participantId === participantId)) {
+        list.push({ roomId, participantId, linkedAt: new Date().toISOString() });
+      }
+      s.rooms.set(accountId, list);
+    },
+    rooms: (accountId) => s.rooms.get(accountId) ?? [],
+  };
+}
+
+function sqliteStore(dbPath: string): AccountStore {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { DatabaseSync } = require("node:sqlite") as typeof import("node:sqlite");
+  const db = new DatabaseSync(dbPath);
+  db.exec(`
+    PRAGMA journal_mode = WAL;
+    CREATE TABLE IF NOT EXISTS accounts (
+      id          TEXT PRIMARY KEY,
+      email       TEXT NOT NULL UNIQUE,
+      created_at  TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS login_tokens (
+      hash        TEXT PRIMARY KEY,
+      email       TEXT NOT NULL,
+      expires_at  INTEGER NOT NULL,
+      used        INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS account_rooms (
+      account_id      TEXT NOT NULL,
+      room_id         TEXT NOT NULL,
+      participant_id  TEXT NOT NULL,
+      linked_at       TEXT NOT NULL,
+      PRIMARY KEY (account_id, participant_id)
+    );
+  `);
+  const byEmail = db.prepare("SELECT id, email, created_at FROM accounts WHERE email = ?");
+  const byId = db.prepare("SELECT id, email, created_at FROM accounts WHERE id = ?");
+  const insertAccount = db.prepare("INSERT INTO accounts (id, email, created_at) VALUES (?, ?, ?)");
+  const insertToken = db.prepare("INSERT INTO login_tokens (hash, email, expires_at) VALUES (?, ?, ?)");
+  const useToken = db.prepare(
+    "UPDATE login_tokens SET used = 1 WHERE hash = ? AND used = 0 AND expires_at >= ? RETURNING email"
+  );
+  const purge = db.prepare("DELETE FROM login_tokens WHERE expires_at < ?");
+  const link = db.prepare(
+    "INSERT OR IGNORE INTO account_rooms (account_id, room_id, participant_id, linked_at) VALUES (?, ?, ?, ?)"
+  );
+  const listRooms = db.prepare(
+    "SELECT room_id, participant_id, linked_at FROM account_rooms WHERE account_id = ? ORDER BY linked_at DESC"
+  );
+  type Row = { id: string; email: string; created_at: string };
+  const toAccount = (r: Row | undefined) => (r ? { id: r.id, email: r.email, createdAt: r.created_at } : undefined);
+  return {
+    findByEmail: (email) => toAccount(byEmail.get(email) as Row | undefined),
+    findById: (id) => toAccount(byId.get(id) as Row | undefined),
+    create(email) {
+      const a = { id: newId(), email, createdAt: new Date().toISOString() };
+      insertAccount.run(a.id, a.email, a.createdAt);
+      return a;
+    },
+    saveLoginToken(hash, email, expiresAt) {
+      purge.run(Date.now() - 86_400_000);
+      insertToken.run(hash, email, expiresAt);
+    },
+    consumeLoginToken(hash, now) {
+      const row = useToken.get(hash, now) as { email: string } | undefined;
+      return row?.email;
+    },
+    linkRoom: (accountId, roomId, participantId) => void link.run(accountId, roomId, participantId, new Date().toISOString()),
+    rooms: (accountId) =>
+      (listRooms.all(accountId) as { room_id: string; participant_id: string; linked_at: string }[]).map((r) => ({
+        roomId: r.room_id,
+        participantId: r.participant_id,
+        linkedAt: r.linked_at,
+      })),
+  };
+}
+
+let active: AccountStore | null = null;
+function store(): AccountStore {
+  if (active) return active;
+  const dbPath = process.env.BRIDGE_DB_PATH?.trim();
+  if (dbPath) {
+    try {
+      active = sqliteStore(dbPath);
+      return active;
+    } catch (err) {
+      console.error("[bridge] accounts: SQLite unavailable, using memory", err);
+    }
+  }
+  active = memoryStore();
+  return active;
+}
+
+// ---------- Email + login links ----------
+
+export function normalizeEmail(raw: unknown): string | undefined {
+  const e = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  return e.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : undefined;
+}
+
+/** Create a single-use sign-in token for `email`; returns the raw token to put in the link. */
+export function createLoginToken(email: string): string {
+  const token = randomBytes(32).toString("base64url");
+  store().saveLoginToken(sha(token), email, Date.now() + LINK_MINUTES * 60_000);
+  return token;
+}
+
+/** Consume a sign-in token. Creates the account on first sign-in. */
+export function redeemLoginToken(token: string): Account | undefined {
+  if (!token || token.length > 200) return undefined;
+  const email = store().consumeLoginToken(sha(token), Date.now());
+  if (!email) return undefined;
+  return store().findByEmail(email) ?? store().create(email);
+}
+
+// ---------- Session cookie ----------
+
+let devSecret: string | undefined;
+function secret(): string {
+  const s = process.env.BRIDGE_SESSION_SECRET?.trim();
+  if (s && s.length >= 32) return s;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("BRIDGE_SESSION_SECRET (32+ characters) must be set to use sign-in.");
+  }
+  // Dev only: a per-process secret (sign-ins reset when the server restarts).
+  devSecret ??= randomBytes(32).toString("hex");
+  return devSecret;
+}
+
+function sign(payload: string): string {
+  return createHmac("sha256", secret()).update(payload).digest("base64url");
+}
+
+export function sessionCookieValue(accountId: string): { value: string; maxAge: number } {
+  const maxAge = SESSION_DAYS * 86_400;
+  const payload = Buffer.from(JSON.stringify({ a: accountId, e: Date.now() + maxAge * 1000 })).toString("base64url");
+  return { value: `${payload}.${sign(payload)}`, maxAge };
+}
+
+function readCookie(request: Request, name: string): string | undefined {
+  const header = request.headers.get("cookie") ?? "";
+  for (const part of header.split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0 && part.slice(0, i).trim() === name) return decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return undefined;
+}
+
+/** The signed-in account for this request, if any. */
+export function currentAccount(request: Request): Account | undefined {
+  const raw = readCookie(request, SESSION_COOKIE);
+  if (!raw) return undefined;
+  const [payload, sig] = raw.split(".");
+  if (!payload || !sig) return undefined;
+  try {
+    const expected = Buffer.from(sign(payload));
+    const given = Buffer.from(sig);
+    if (expected.length !== given.length || !timingSafeEqual(expected, given)) return undefined;
+    const { a, e } = JSON.parse(Buffer.from(payload, "base64url").toString()) as { a?: string; e?: number };
+    if (!a || !e || e < Date.now()) return undefined;
+    return store().findById(a);
+  } catch {
+    return undefined;
+  }
+}
+
+// ---------- Rooms ----------
+
+/**
+ * Link a participant to an account. Returns false if the participant already
+ * belongs to a different account. Caller saves the aggregate.
+ */
+export function linkParticipant(agg: RoomAggregate, participantId: string, accountId: string): boolean {
+  const p = agg.participants.get(participantId);
+  if (!p) return false;
+  if (p.accountId && p.accountId !== accountId) return false;
+  p.accountId = accountId;
+  store().linkRoom(accountId, agg.room.id, participantId);
+  return true;
+}
+
+export function accountRooms(accountId: string): AccountRoom[] {
+  return store().rooms(accountId);
+}

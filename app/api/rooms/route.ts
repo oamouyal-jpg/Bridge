@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { currentAccount, linkParticipant } from "@/lib/accounts";
+import { saveRoomAggregate } from "@/lib/store";
 import { createRoom } from "@/lib/room-service";
 import type { RoomCategory } from "@/lib/types";
 
@@ -16,13 +18,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Display name is required." }, { status: 400 });
     }
     const category = body.category ?? "other";
-    const { room, participant, token } = createRoom({
+    const { room, participant, token, aggregate } = createRoom({
       title: title || "Conversation",
       displayName,
       category,
       maxParticipants: body.maxParticipants,
     });
-    return NextResponse.json({ room, participant, token });
+    // Signed in: save this seat to the account so it opens on any device.
+    const account = currentAccount(request);
+    if (account && linkParticipant(aggregate, participant.id, account.id)) saveRoomAggregate(aggregate);
+    const { accountId: _omit, ...publicParticipant } = participant;
+    void _omit;
+    return NextResponse.json({ room, participant: publicParticipant, token });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Could not create room.";
     return NextResponse.json({ error: msg }, { status: 500 });

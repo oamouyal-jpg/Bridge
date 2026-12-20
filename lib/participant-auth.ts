@@ -1,6 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import type { RoomAggregate } from "./store";
+import { currentAccount } from "./accounts";
 
 /**
  * Per-participant secrets.
@@ -47,7 +48,10 @@ export function isAuthorizedParticipant(
   const expected = agg.participantTokenHashes?.[participantId];
   if (!expected) return true; // legacy participant, created before tokens
   const token = request.headers.get(TOKEN_HEADER) ?? "";
-  return Boolean(token) && tokenMatches(expected, token);
+  if (token && tokenMatches(expected, token)) return true;
+  // Signed in on another device: the account this seat is saved to may act for it.
+  const linked = agg.participants.get(participantId)?.accountId;
+  return Boolean(linked && currentAccount(request)?.id === linked);
 }
 
 export type ParticipantAuth =

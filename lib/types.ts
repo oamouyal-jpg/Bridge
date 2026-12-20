@@ -143,6 +143,8 @@ export type Participant = {
   joinedAt: string;
   translationMode: TranslationMode;
   intakeCompleted: boolean;
+  /** Email account this participant is linked to (lib/accounts.ts). Never sent to other participants. */
+  accountId?: string;
 };
 
 export type IntakeMessage = {

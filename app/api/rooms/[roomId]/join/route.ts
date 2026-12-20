@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { currentAccount, linkParticipant } from "@/lib/accounts";
+import { saveRoomAggregate } from "@/lib/store";
 import { joinRoom, resolveRoomIdFromCode } from "@/lib/room-service";
 
 export async function POST(
@@ -13,11 +15,16 @@ export async function POST(
     if (!displayName) {
       return NextResponse.json({ error: "Display name is required." }, { status: 400 });
     }
-    const { room, participant, token } = joinRoom({
+    const { room, participant, token, aggregate } = joinRoom({
       inviteCode: codeOrId,
       displayName,
     });
-    return NextResponse.json({ room, participant, token });
+    // Signed in: save this seat to the account so it opens on any device.
+    const account = currentAccount(request);
+    if (account && linkParticipant(aggregate, participant.id, account.id)) saveRoomAggregate(aggregate);
+    const { accountId: _omit, ...publicParticipant } = participant;
+    void _omit;
+    return NextResponse.json({ room, participant: publicParticipant, token });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Could not join.";
     const status = msg.includes("already") || msg.includes("full") ? 409 : 400;

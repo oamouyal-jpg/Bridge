@@ -7,6 +7,7 @@ import { ShareAppLink } from "@/components/ShareAppLink";
 import { BrandMark } from "@/components/BrandMark";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { AccountLink } from "@/components/account/AccountLink";
 
 function HomeHeader() {
   const { t } = useBridgeLocale();
@@ -22,6 +23,9 @@ function HomeHeader() {
               <Link href="/demo" className="bridge-btn-ghost text-sm">
                 {t.nav.demo}
               </Link>
+            </span>
+            <span className="max-sm:hidden">
+              <AccountLink />
             </span>
             <Link href="/join" className="bridge-btn-ghost text-sm">
               {t.nav.join}

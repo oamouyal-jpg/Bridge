@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { AccountLink } from "@/components/account/AccountLink";
 
 /** Slim top bar for app pages (create, join, download): logo home + language. */
 export function AppTopBar({ children }: { children?: ReactNode }) {
@@ -12,6 +13,7 @@ export function AppTopBar({ children }: { children?: ReactNode }) {
         <BrandMark />
         <div className="flex items-center gap-2">
           {children}
+          <AccountLink />
           <LanguageSwitcher />
         </div>
       </div>
