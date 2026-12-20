@@ -45,6 +45,7 @@ export type SerializableAggregate = {
   participantTokenHashes?: Record<string, string>;
   appliedCheckoutSessions?: string[];
   feedbackByParticipant?: Record<string, import("../types").ParticipantFeedback>;
+  facilitatorTurns?: import("../types").FacilitatorTurn[];
 };
 
 export function toSerializable(agg: RoomAggregate): SerializableAggregate {
@@ -68,6 +69,7 @@ export function toSerializable(agg: RoomAggregate): SerializableAggregate {
     participantTokenHashes: agg.participantTokenHashes,
     appliedCheckoutSessions: agg.appliedCheckoutSessions,
     feedbackByParticipant: agg.feedbackByParticipant,
+    facilitatorTurns: agg.facilitatorTurns,
   };
 }
 
@@ -96,5 +98,6 @@ export function fromSerializable(data: SerializableAggregate): RoomAggregate {
     participantTokenHashes: data.participantTokenHashes,
     appliedCheckoutSessions: data.appliedCheckoutSessions,
     feedbackByParticipant: data.feedbackByParticipant,
+    facilitatorTurns: data.facilitatorTurns,
   };
 }

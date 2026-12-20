@@ -32,6 +32,11 @@ export function projectRoomForParticipant(aggregate: RoomAggregate, participantI
       ...m,
       myRating: ratings?.[participantId],
     })),
+    // Bridge's turns: everyone sees the question, each person only their own hint.
+    facilitatorTurns: (aggregate.facilitatorTurns ?? []).map(({ privateHints, ...turn }) => ({
+      ...turn,
+      myHint: privateHints?.[participantId],
+    })),
     myFeedback: aggregate.feedbackByParticipant?.[participantId] ?? {},
     followUpDueAt: followUpDueAt(aggregate.room),
     debrief: aggregate.debrief,

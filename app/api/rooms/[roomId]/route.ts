@@ -1,4 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { runFacilitatorTurn } from "@/lib/facilitator-service";
+import { getRequestLocale } from "@/lib/i18n/server-locale";
 import { isAuthorizedParticipant, PARTICIPANT_HEADER } from "@/lib/participant-auth";
 import { getAggregate, resolveRoomIdFromCode } from "@/lib/room-service";
 import { projectRoomForParticipant } from "@/lib/serialize";
@@ -34,6 +36,13 @@ export async function GET(
       { error: "You are not a participant in this room on this device.", code: "NOT_PARTICIPANT" },
       { status: 403 }
     );
+  }
+  // Conversations that went live before Bridge started guiding them get
+  // their first guiding turn on the next load.
+  if (agg.room.status === "active" && !(agg.facilitatorTurns ?? []).length) {
+    const locale = await getRequestLocale();
+    const last = agg.sharedMessages.at(-1);
+    after(() => runFacilitatorTurn(agg.room.id, { afterMessageId: last?.id, locale }));
   }
   return NextResponse.json(projectRoomForParticipant(agg, pid));
 }

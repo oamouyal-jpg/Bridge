@@ -1,4 +1,4 @@
-import { completeJson, isAiConfigured } from "./ai";
+import { completeJson, guideModelName, isAiConfigured } from "./ai";
 import { GROUP_MEDIATION_SYSTEM_APPEND } from "./group-mediation";
 import { localeSystemInstruction } from "./i18n/server-locale";
 import { learnedGuidelinesBlock } from "./learning/lessons";
@@ -150,7 +150,7 @@ export async function mediatePrivateMessage(input: {
       intent?: unknown;
       intensity?: unknown;
     };
-  }>(system, user);
+  }>(system, user, { model: guideModelName() });
 
   const detectedIntent = String(res.detectedIntent ?? "").trim() || "express experience";
   const intensityRaw = Number(res.analysis?.intensity ?? res.escalationRisk ?? 5);

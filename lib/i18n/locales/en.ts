@@ -412,4 +412,13 @@ export const en: BridgeMessages = {
     followUpThanks: "Thank you for checking in.",
     followUpWorse: "Thanks for being honest. If you want to try again, you can open a new room anytime.",
   },
+  guide: {
+    label: "Bridge",
+    askingYou: "Bridge is asking you",
+    askingName: "Bridge is asking {name}",
+    askingEveryone: "Bridge is asking everyone",
+    hintLabel: "Just for you",
+    thinking: "Bridge is thinking about what to ask next…",
+    answerPlaceholder: "Answer Bridge's question, or say what you need to say…",
+  },
 };

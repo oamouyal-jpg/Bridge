@@ -399,4 +399,13 @@ export const zh: BridgeMessages = {
     followUpThanks: "谢谢你的回复。",
     followUpWorse: "谢谢你的坦诚。如果想再试一次，随时可以创建新房间。",
   },
+  guide: {
+    label: "Bridge",
+    askingYou: "Bridge 在问你",
+    askingName: "Bridge 在问 {name}",
+    askingEveryone: "Bridge 在问所有人",
+    hintLabel: "只给你看",
+    thinking: "Bridge 正在思考下一个问题…",
+    answerPlaceholder: "回答 Bridge 的问题，或说出你想说的话…",
+  },
 };

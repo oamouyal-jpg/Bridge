@@ -399,4 +399,13 @@ export const ja: BridgeMessages = {
     followUpThanks: "お知らせいただきありがとうございます。",
     followUpWorse: "正直に教えていただきありがとうございます。もう一度試したいときは、いつでも新しいルームを作成できます。",
   },
+  guide: {
+    label: "Bridge",
+    askingYou: "Bridge からあなたへの質問",
+    askingName: "Bridge から {name} さんへの質問",
+    askingEveryone: "Bridge から全員への質問",
+    hintLabel: "あなただけに",
+    thinking: "Bridge が次の質問を考えています…",
+    answerPlaceholder: "Bridge の質問に答えるか、伝えたいことを書いてください…",
+  },
 };

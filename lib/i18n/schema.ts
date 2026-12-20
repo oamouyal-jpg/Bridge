@@ -393,4 +393,14 @@ export type BridgeMessages = {
     followUpThanks: string;
     followUpWorse: string;
   };
+  /** Bridge's guiding turns in the shared conversation. */
+  guide: {
+    label: string;
+    askingYou: string;
+    askingName: string;
+    askingEveryone: string;
+    hintLabel: string;
+    thinking: string;
+    answerPlaceholder: string;
+  };
 };

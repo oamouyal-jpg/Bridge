@@ -417,4 +417,13 @@ export const he: BridgeMessages = {
     followUpThanks: "תודה שעדכנת.",
     followUpWorse: "תודה על הכנות. אם תרצו לנסות שוב, אפשר לפתוח חדר חדש בכל עת.",
   },
+  guide: {
+    label: "Bridge",
+    askingYou: "Bridge שואל אותך",
+    askingName: "Bridge שואל את {name}",
+    askingEveryone: "Bridge שואל את כולם",
+    hintLabel: "רק בשבילך",
+    thinking: "Bridge חושב מה לשאול עכשיו…",
+    answerPlaceholder: "ענו על השאלה של Bridge, או אמרו את מה שחשוב לכם…",
+  },
 };

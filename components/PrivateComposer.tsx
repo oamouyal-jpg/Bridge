@@ -1,7 +1,7 @@
 "use client";
 
 import { roomFetch } from "@/lib/bridge-session";
-import { AlertTriangle, Lock, Pencil, SendHorizontal, Sparkles } from "lucide-react";
+import { AlertTriangle, Compass, Lock, Pencil, SendHorizontal, Sparkles } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -31,7 +31,10 @@ export function PrivateComposer({
   messageBlocked,
   onMessageBlocked,
   onSent,
+  guidance,
 }: {
+  /** Bridge's latest question for this person, and a hint only they see. */
+  guidance?: { question: string; hint?: string };
   roomId: string;
   participantId: string;
   disabled?: boolean;
@@ -237,6 +240,24 @@ export function PrivateComposer({
       </header>
 
       <div className="space-y-4 p-4 sm:p-5">
+        {guidance && !preview && (
+          <div className="rounded-xl border border-bridge-sage/30 bg-bridge-honey px-4 py-3" role="note">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-bridge-sage">
+              <Compass className="h-3.5 w-3.5" aria-hidden />
+              {t.guide.askingYou}
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-bridge-ink" dir="auto">
+              {guidance.question}
+            </p>
+            {guidance.hint && (
+              <p className="mt-2 border-t border-bridge-sage/20 pt-2 text-xs leading-relaxed text-bridge-stone" dir="auto">
+                <span className="font-semibold text-bridge-sage">{t.guide.hintLabel}: </span>
+                {guidance.hint}
+              </p>
+            )}
+          </div>
+        )}
+
         <TranslationModeSelector
           value={translationMode as TranslationMode}
           onChange={(m) => setTranslationMode(m)}
@@ -268,7 +289,7 @@ export function PrivateComposer({
               }
             }}
             dir={draft ? "auto" : undefined}
-            placeholder={t.composer.draftPlaceholder}
+            placeholder={guidance ? t.guide.answerPlaceholder : t.composer.draftPlaceholder}
             aria-label={t.composer.draftPlaceholder}
             disabled={inputLocked}
           />

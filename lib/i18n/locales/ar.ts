@@ -399,4 +399,13 @@ export const ar: BridgeMessages = {
     followUpThanks: "شكرًا على المتابعة.",
     followUpWorse: "شكرًا على صراحتك. إن أردت المحاولة مجددًا، يمكنك فتح غرفة جديدة في أي وقت.",
   },
+  guide: {
+    label: "Bridge",
+    askingYou: "Bridge يسألك",
+    askingName: "Bridge يسأل {name}",
+    askingEveryone: "Bridge يسأل الجميع",
+    hintLabel: "لك وحدك",
+    thinking: "Bridge يفكر في السؤال التالي…",
+    answerPlaceholder: "أجب عن سؤال Bridge، أو قل ما تحتاج إلى قوله…",
+  },
 };

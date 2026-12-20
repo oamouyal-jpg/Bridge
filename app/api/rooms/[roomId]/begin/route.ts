@@ -1,4 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { runFacilitatorTurn } from "@/lib/facilitator-service";
+import { getRequestLocale } from "@/lib/i18n/server-locale";
 import { requireParticipant } from "@/lib/participant-auth";
 import { bumpRoomStatus, getAggregate, resolveRoomIdFromCode } from "@/lib/room-service";
 
@@ -27,5 +29,8 @@ export async function POST(
   }
 
   bumpRoomStatus(agg, "active");
+  // Bridge opens the conversation itself rather than leaving a blank thread.
+  const locale = await getRequestLocale();
+  after(() => runFacilitatorTurn(agg.room.id, { locale }));
   return NextResponse.json({ ok: true, room: agg.room });
 }

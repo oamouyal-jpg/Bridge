@@ -17,6 +17,7 @@ import { analyzeSafetySignals } from "@/lib/safety-signals-service";
 import { screenPrivateMessage } from "@/lib/safety-service";
 import { saveRoomAggregate } from "@/lib/store";
 import { maybeDistill, recordLearningEvent } from "@/lib/learning/lessons";
+import { runFacilitatorTurn } from "@/lib/facilitator-service";
 import type {
   MessageAnalysis,
   PrivateRawMessage,
@@ -275,6 +276,8 @@ export async function POST(
     const participantLabels = Object.fromEntries(
       [...agg.participants.values()].map((p) => [p.id, p.displayName])
     );
+    // Bridge takes its guiding turn in response to this message.
+    after(() => runFacilitatorTurn(roomId, { afterMessageId: shared.id, locale }));
     after(async () => {
       if (proposed) await maybeDistill();
       try {

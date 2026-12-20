@@ -2,14 +2,14 @@
 
 import { roomFetch } from "@/lib/bridge-session";
 import { useEffect, useRef, useState } from "react";
-import { Lightbulb, MessagesSquare, Sparkles } from "lucide-react";
+import { Compass, Lightbulb, MessagesSquare, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ListenButton } from "@/components/ListenButton";
 import { MessageRating } from "@/components/feedback/MessageRating";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 import { localeToHtmlLang } from "@/lib/i18n";
 import { cn, formatTime } from "@/lib/utils";
-import type { Participant, SharedMediatedMessage } from "@/lib/types";
+import type { ClientFacilitatorTurn, Participant, SharedMediatedMessage } from "@/lib/types";
 
 type Perspective = {
   underneath: string;
@@ -22,11 +22,14 @@ export function SharedThread({
   viewerParticipantId,
   messages,
   participants,
+  turns = [],
 }: {
   roomId: string;
   viewerParticipantId: string;
   messages: SharedMediatedMessage[];
   participants: Participant[];
+  /** Bridge's guiding turns, interleaved with the messages by time. */
+  turns?: ClientFacilitatorTurn[];
 }) {
   const { t, locale } = useBridgeLocale();
   const names = Object.fromEntries(participants.map((p) => [p.id, p.displayName]));
@@ -42,7 +45,16 @@ export function SharedThread({
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [messages.length]);
+  }, [messages.length, turns.length]);
+
+  // One timeline: people's messages and Bridge's turns, oldest first.
+  const timeline = [
+    ...messages.map((m) => ({ kind: "message" as const, at: m.createdAt, m })),
+    ...turns.map((turn) => ({ kind: "turn" as const, at: turn.createdAt, turn })),
+  ].sort((a, b) => a.at.localeCompare(b.at));
+  const last = timeline.at(-1);
+  // A message nobody has responded to yet: Bridge is working on its turn.
+  const bridgeThinking = last?.kind === "message" && Date.now() - new Date(last.at).getTime() < 90_000;
 
   async function loadPerspective(messageId: string) {
     setOpenId(messageId);
@@ -106,7 +118,7 @@ export function SharedThread({
         className="max-h-[min(60vh,560px)] min-h-[240px] space-y-4 overflow-y-auto bg-bridge-cream/60 px-4 py-5 sm:px-5"
         aria-live="polite"
       >
-        {messages.length === 0 && (
+        {timeline.length === 0 && (
           <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 px-4 text-center text-sm leading-relaxed text-bridge-stone">
             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-bridge-sage shadow-sm ring-1 ring-bridge-mist">
               <MessagesSquare className="h-5 w-5" aria-hidden />
@@ -114,7 +126,35 @@ export function SharedThread({
             <p className="max-w-sm">{t.room.sharedSession.waitingForOther}</p>
           </div>
         )}
-        {messages.map((m) => {
+        {timeline.map((item) => {
+          if (item.kind === "turn") {
+            const turn = item.turn;
+            const toMe = turn.addressedTo === viewerParticipantId;
+            const who = !turn.addressedTo
+              ? t.guide.askingEveryone
+              : toMe
+                ? t.guide.askingYou
+                : t.guide.askingName.replace("{name}", names[turn.addressedTo] ?? "—");
+            return (
+              <article key={turn.id} className="mx-auto w-full max-w-[92%]">
+                <div
+                  className={cn(
+                    "rounded-xl border px-4 py-3",
+                    toMe ? "border-bridge-sage/40 bg-bridge-honey shadow-sm" : "border-bridge-mist bg-white/80"
+                  )}
+                >
+                  <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-bridge-sage">
+                    <Compass className="h-3.5 w-3.5" aria-hidden />
+                    {who}
+                  </p>
+                  <p className="whitespace-pre-wrap text-[0.9375rem] leading-relaxed text-bridge-ink" dir="auto">
+                    {turn.text}
+                  </p>
+                </div>
+              </article>
+            );
+          }
+          const m = item.m;
           const mine = m.sourceParticipantId === viewerParticipantId;
           const perspective = perspectives[m.id];
           const open = openId === m.id;
@@ -200,6 +240,12 @@ export function SharedThread({
             </article>
           );
         })}
+        {bridgeThinking && (
+          <p className="flex items-center justify-center gap-2 text-xs text-bridge-stone" role="status">
+            <Compass className="h-3.5 w-3.5 animate-pulse text-bridge-sage" aria-hidden />
+            {t.guide.thinking}
+          </p>
+        )}
       </div>
     </section>
   );

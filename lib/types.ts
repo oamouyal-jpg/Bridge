@@ -42,6 +42,40 @@ export type Room = {
   completedAt?: string;
 };
 
+/**
+ * What Bridge does with its turn in the shared conversation.
+ * See lib/facilitator-service.ts for what each one means.
+ */
+export type FacilitatorMove =
+  | "open"
+  | "reflect"
+  | "clarify_facts"
+  | "check_understanding"
+  | "invite_accountability"
+  | "name_pattern"
+  | "move_to_request"
+  | "agreement"
+  | "safety";
+
+/** One of Bridge's own turns in the shared conversation. */
+export type FacilitatorTurn = {
+  id: string;
+  roomId: string;
+  createdAt: string;
+  /** The participant message this turn responds to (absent for the opening). */
+  afterMessageId?: string;
+  move: FacilitatorMove;
+  /** Who Bridge is asking; undefined means everyone. */
+  addressedTo?: string;
+  /** Shown to everyone in the room. */
+  text: string;
+  /** participantId -> private coaching only that person sees. Stripped per viewer. */
+  privateHints?: Record<string, string>;
+};
+
+/** What a participant receives: everyone's question, only their own hint. */
+export type ClientFacilitatorTurn = Omit<FacilitatorTurn, "privateHints"> & { myHint?: string };
+
 /** A reader's private verdict on a rewritten message. Never shown to the sender. */
 export type MessageRating = "helpful" | "missed";
 export type FollowUpOutcome = "better" | "same" | "worse";

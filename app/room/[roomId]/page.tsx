@@ -30,7 +30,7 @@ import type {
   RoomEntitlements,
   RoomRiskState,
   SharedMediatedMessage,
-  SessionDebrief, ParticipantFeedback,
+  SessionDebrief, ParticipantFeedback, ClientFacilitatorTurn,
 } from "@/lib/types";
 import { useRoomUiStore } from "@/stores/room-ui-store";
 import {
@@ -57,6 +57,7 @@ type RoomPayload = {
   myInsights?: InsightCard[];
   conflictSummary?: string;
   sharedMessages?: SharedMediatedMessage[];
+  facilitatorTurns?: ClientFacilitatorTurn[];
   debrief?: SessionDebrief;
   myFeedback?: ParticipantFeedback;
   followUpDueAt?: string;
@@ -162,12 +163,15 @@ export default function RoomPage() {
     const status = data?.room?.status;
     const isWaiting = status === "waiting_for_second_participant";
     const isIntake = status === "intake_in_progress";
-    if (!isWaiting && !isIntake) return;
+    // Live conversation: poll quickly so the other person's messages and
+    // Bridge's guiding turns appear without a reload.
+    const isLive = status === "active" || status === "ready_for_mediation";
+    if (!isWaiting && !isIntake && !isLive) return;
     const tick = window.setInterval(
       () => {
         void refresh();
       },
-      isWaiting ? 6_000 : 12_000
+      isLive ? 3_000 : isWaiting ? 6_000 : 12_000
     );
     return () => window.clearInterval(tick);
   }, [data?.room?.status, refresh, session]);
@@ -320,6 +324,17 @@ export default function RoomPage() {
   const msgsLeft = data.messagesRemaining;
   const atMessageLimit =
     msgsLeft !== null && msgsLeft !== undefined && msgsLeft <= 0 && !entitlements.unlimitedMessages;
+
+  // Bridge's latest question, if it is for me (or everyone) and I haven't answered since.
+  const latestTurn = (data.facilitatorTurns ?? []).at(-1);
+  const answeredSince = Boolean(
+    latestTurn &&
+      (data.sharedMessages ?? []).some((m) => m.sourceParticipantId === myId && m.createdAt > latestTurn.createdAt)
+  );
+  const myGuidance =
+    latestTurn && !answeredSince && (!latestTurn.addressedTo || latestTurn.addressedTo === myId)
+      ? { question: latestTurn.text, hint: latestTurn.myHint }
+      : undefined;
 
   async function beginMediation() {
     const res = await roomFetch(rawId, `/api/rooms/${encodeURIComponent(rawId)}/begin`, { method: "POST" });
@@ -582,6 +597,7 @@ export default function RoomPage() {
                 viewerParticipantId={myId}
                 messages={data.sharedMessages ?? []}
                 participants={participants}
+                turns={data.facilitatorTurns ?? []}
               />
               <PrivateComposer
                 roomId={rawId}
@@ -589,6 +605,7 @@ export default function RoomPage() {
                 messageBlocked={atMessageLimit}
                 onMessageBlocked={() => setPaywallProduct("extend_session")}
                 onSent={refresh}
+                guidance={myGuidance}
               />
             </div>
 

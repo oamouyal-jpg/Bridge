@@ -402,4 +402,13 @@ export const es: BridgeMessages = {
     followUpThanks: "Gracias por contarnos.",
     followUpWorse: "Gracias por tu sinceridad. Si quieres intentarlo de nuevo, puedes abrir una sala nueva cuando quieras.",
   },
+  guide: {
+    label: "Bridge",
+    askingYou: "Bridge te pregunta a ti",
+    askingName: "Bridge le pregunta a {name}",
+    askingEveryone: "Bridge os pregunta a todos",
+    hintLabel: "Solo para ti",
+    thinking: "Bridge está pensando qué preguntar ahora…",
+    answerPlaceholder: "Responde a la pregunta de Bridge o di lo que necesitas decir…",
+  },
 };
