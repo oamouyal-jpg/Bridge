@@ -1,5 +1,6 @@
 "use client";
 
+import { ConsentLine } from "@/components/legal/LegalLinks";
 import { AppTopBar } from "@/components/AppTopBar";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -111,6 +112,7 @@ export default function JoinRoomPage() {
                 <Button type="submit" size="lg" disabled={loading} className="w-full">
                   {loading ? t.join.submitting : t.join.submit}
                 </Button>
+                <ConsentLine />
               </form>
             </CardContent>
           </Card>

@@ -4,6 +4,9 @@ import { buildConflictMap } from "@/lib/conflict-map-service";
 import { getRequestLocale } from "@/lib/i18n/server-locale";
 import { respondIntake } from "@/lib/intake-service";
 import { extractParticipantProfile } from "@/lib/profile-service";
+import { rateLimited } from "@/lib/rate-limit";
+import { noteSafety, screenPrivateMessage } from "@/lib/safety-service";
+import { saveRoomAggregate } from "@/lib/store";
 import { bumpRoomStatus, getAggregate, resolveRoomIdFromCode } from "@/lib/room-service";
 
 export async function POST(
@@ -29,8 +32,19 @@ export async function POST(
       return NextResponse.json({ error: "Intake is not active." }, { status: 400 });
     }
 
+    const limited = rateLimited(`write:${participantId}`, 60, 10);
+    if (limited) return limited;
+
     const locale = await getRequestLocale();
+    // Alongside the reply, look for signs that this person may not be safe.
+    // A failed check must never block the conversation.
+    const safetyP = screenPrivateMessage(message, locale).catch((err) => {
+      console.error("[bridge] private safety check failed", err);
+      return undefined;
+    });
     const turn = await respondIntake(agg, participantId, message, locale);
+    const safety = await safetyP;
+    if (safety && noteSafety(agg, participantId, safety)) saveRoomAggregate(agg);
 
     if (turn.enough_information) {
       await extractParticipantProfile(agg, participantId);

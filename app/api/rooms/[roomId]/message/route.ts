@@ -14,7 +14,8 @@ import {
 import { migrateMonetizationFields } from "@/lib/entitlements";
 import { canSendMediatedMessage } from "@/lib/limits";
 import { analyzeSafetySignals } from "@/lib/safety-signals-service";
-import { screenPrivateMessage } from "@/lib/safety-service";
+import { rateLimited } from "@/lib/rate-limit";
+import { noteSafety, screenPrivateMessage } from "@/lib/safety-service";
 import { saveRoomAggregate } from "@/lib/store";
 import { maybeDistill, recordLearningEvent } from "@/lib/learning/lessons";
 import { runFacilitatorTurn } from "@/lib/facilitator-service";
@@ -91,6 +92,9 @@ export async function POST(
       return NextResponse.json({ error: "Message is required." }, { status: 400 });
     }
 
+    const limited = rateLimited(`write:${participantId}`, 60, 10);
+    if (limited) return limited;
+
     if (body.translationMode) {
       setParticipantTranslationMode(agg, participantId, body.translationMode);
     }
@@ -124,7 +128,7 @@ export async function POST(
     // order (safety, then coach, then rewrite). Results we end up not needing
     // are discarded; their rejections are swallowed so they never surface as
     // unhandled.
-    const safetyP = screenPrivateMessage(content);
+    const safetyP = screenPrivateMessage(content, locale);
     const realityP = wantsReality
       ? runRealityCheck(content, priorContext, groupRoom ? "group" : "pair", locale)
       : undefined;
@@ -150,6 +154,7 @@ export async function POST(
     mediatedP?.catch(() => undefined);
 
     const safety = await safetyP;
+    if (noteSafety(agg, participantId, safety)) saveRoomAggregate(agg);
     if (!safety.safeToMediate) {
       return NextResponse.json(
         {
@@ -313,7 +318,6 @@ export async function POST(
       phase: "mediated",
       sharedMessage: shared,
       insights: agg.insightsByParticipant.get(participantId) ?? [],
-      riskState: agg.riskState,
       mediationMeta: {
         escalationRisk,
         deliveryMode,

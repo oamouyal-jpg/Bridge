@@ -15,6 +15,7 @@ import { clearSession, loadSession, roomFetch, type BridgeSession } from "@/lib/
 import { MonetizationPanel } from "@/components/MonetizationPanel";
 import { PaywallModal } from "@/components/PaywallModal";
 import { SafetySignalsBanner } from "@/components/SafetySignalsBanner";
+import { PrivateSupportCard } from "@/components/SupportCard";
 import { IntakePartnerStatusBanner } from "@/components/IntakePartnerStatusBanner";
 import { ShareInviteLinks } from "@/components/ShareInviteLinks";
 import { SessionFeedback } from "@/components/feedback/SessionFeedback";
@@ -63,7 +64,8 @@ type RoomPayload = {
   debrief?: SessionDebrief;
   myFeedback?: ParticipantFeedback;
   followUpDueAt?: string;
-  riskState?: RoomRiskState;
+  riskLevel?: RoomRiskState["level"];
+  mySafetySupport?: boolean;
   credits?: RoomCredits;
   entitlements?: RoomEntitlements;
   isBusiness?: boolean;
@@ -371,6 +373,7 @@ export default function RoomPage() {
       />
       <RoomHeader room={room} participantCount={participants.length} />
       <SaveRoomBanner roomId={rawId} saved={Boolean(data.mySeatSaved)} />
+      {data.mySafetySupport && <PrivateSupportCard roomId={rawId} />}
 
       {room.status === "waiting_for_second_participant" && (
         <div className="mx-auto max-w-2xl px-4 py-8 text-center text-sm text-bridge-stone">
@@ -518,7 +521,7 @@ export default function RoomPage() {
 
       {(room.status === "active" || room.status === "paused") && (
         <div className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6 lg:py-8">
-          {data.riskState && <SafetySignalsBanner risk={data.riskState} />}
+          {data.riskLevel && <SafetySignalsBanner level={data.riskLevel} />}
 
           {/* Orientation bar: what this page does, plus the session actions. */}
           <div className={`mx-auto flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${showOptions ? "" : "max-w-3xl"}`}>
@@ -619,7 +622,7 @@ export default function RoomPage() {
                   roomId={rawId}
                   participantId={myId}
                   sharedCount={data.sharedMessages?.length ?? 0}
-                  riskLevel={data.riskState?.level}
+                  riskLevel={data.riskLevel}
                   credits={credits}
                   entitlements={entitlements}
                   isBusiness={isBusinessRoom}

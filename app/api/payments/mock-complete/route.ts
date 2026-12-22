@@ -9,6 +9,10 @@ import { getAggregate, resolveRoomIdFromCode } from "@/lib/room-service";
  * Disabled when STRIPE_SECRET_KEY is set (real checkouts only).
  */
 export async function GET(request: Request) {
+  // Never hand out paid features on the live site.
+  if (process.env.NODE_ENV === "production") {
+    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  }
   if (getStripe()) {
     return NextResponse.redirect(new URL("/", request.url));
   }

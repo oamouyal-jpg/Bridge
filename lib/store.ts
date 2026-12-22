@@ -46,6 +46,13 @@ export type RoomAggregate = {
   appliedCheckoutSessions?: string[];
   /** participantId -> reminder keys already emailed (e.g. "turn:<id>", "ready", "followup"). */
   remindersSent?: Record<string, string[]>;
+  /**
+   * participantId -> a private sign that this person may be unsafe (fear,
+   * abuse, self-harm). Shown only to that person; never to anyone else.
+   */
+  safetyByParticipant?: Record<string, { at: string }>;
+  /** Runtime only (not stored): the room was deleted while a request held it. */
+  deleted?: boolean;
   /** Bridge's own guiding turns in the shared conversation. */
   facilitatorTurns?: import("./types").FacilitatorTurn[];
   /** participantId -> private ratings and follow-up answers. */
@@ -62,6 +69,7 @@ export interface BridgeStore {
   readonly kind: "memory" | "sqlite";
   getAggregate(roomId: string): RoomAggregate | undefined;
   saveAggregate(agg: RoomAggregate): void;
+  deleteAggregate(roomId: string): void;
   registerNewRoom(room: Room): RoomAggregate;
   /** `codeLower` must already be lowercased by the caller */
   resolveRoomIdFromInviteCode(codeLower: string): string | undefined;
@@ -96,6 +104,9 @@ function selectStore(): BridgeStore {
       }
       return activeStore;
     } catch (err) {
+      // In production, losing people's conversations is worse than a failed
+      // deploy: refuse to run without the disk.
+      if (process.env.NODE_ENV === "production") throw err;
       /**
        * If SQLite can't open (e.g. the persistent disk isn't actually mounted
        * at BRIDGE_DB_PATH yet), we DO NOT want to make every API call throw
@@ -134,6 +145,15 @@ export function getOrCreateAggregate(roomId: string): RoomAggregate | undefined 
 
 export function saveRoomAggregate(agg: RoomAggregate): void {
   selectStore().saveAggregate(agg);
+}
+
+export function deleteRoomAggregate(roomId: string): void {
+  selectStore().deleteAggregate(roomId);
+}
+
+/** For the health check: which backend is live. */
+export function storeKind(): BridgeStore["kind"] {
+  return selectStore().kind;
 }
 
 export function registerNewRoom(room: Room): RoomAggregate {

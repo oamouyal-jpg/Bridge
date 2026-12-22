@@ -54,6 +54,7 @@ export interface LearningStore {
   add(roomId: string, e: LearningEventInput, lessonsVersion: number): LearningEvent;
   recent(limit: number): LearningEvent[];
   lastId(): number;
+  deleteRoom(roomId: string): void;
   getState(): LessonsState | undefined;
   setState(s: LessonsState): void;
 }
@@ -92,6 +93,9 @@ function createMemoryLearningStore(): LearningStore {
     lastId() {
       return mem.events.at(-1)?.id ?? 0;
     },
+    deleteRoom(roomId) {
+      mem.events = mem.events.filter((e) => e.roomId !== roomId);
+    },
     getState() {
       return mem.state;
     },
@@ -126,6 +130,7 @@ function createSqliteLearningStore(dbPath: string): LearningStore {
   const selectRecent = db.prepare(
     "SELECT id, room_id, at, version, data FROM learning_events ORDER BY id DESC LIMIT @limit"
   );
+  const deleteForRoom = db.prepare("DELETE FROM learning_events WHERE room_id = ?");
   const selectLast = db.prepare("SELECT MAX(id) AS id FROM learning_events");
   const selectState = db.prepare("SELECT data FROM learning_state WHERE key = 'lessons'");
   const upsertState = db.prepare(
@@ -148,6 +153,9 @@ function createSqliteLearningStore(dbPath: string): LearningStore {
     lastId() {
       return Number((selectLast.get() as { id: number | null } | undefined)?.id ?? 0);
     },
+    deleteRoom(roomId) {
+      deleteForRoom.run(roomId);
+    },
     getState() {
       const row = selectState.get() as { data: string } | undefined;
       return row ? (JSON.parse(row.data) as LessonsState) : undefined;
@@ -156,6 +164,10 @@ function createSqliteLearningStore(dbPath: string): LearningStore {
       upsertState.run({ data: JSON.stringify(s) });
     },
   };
+}
+
+export function deleteLearningEventsForRoom(roomId: string): void {
+  learningStore().deleteRoom(roomId);
 }
 
 let active: LearningStore | null = null;

@@ -53,7 +53,7 @@ function openDb(path: string): DatabaseSync {
     }
   }
   const db = new DatabaseSync(path);
-  db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON;");
+  db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON;");
   db.exec(`
     CREATE TABLE IF NOT EXISTS rooms (
       room_id      TEXT PRIMARY KEY,
@@ -87,8 +87,32 @@ function emptyAggregate(room: Room): RoomAggregate {
   };
 }
 
+/**
+ * Rooms currently in use by any request, so everyone works on the SAME object.
+ * Requests hold a room across slow AI calls; with separate copies, two people
+ * writing at once would overwrite each other on save. Weak references keep an
+ * entry exactly as long as some request still holds the room. On globalThis
+ * because Next can load this module more than once per process.
+ * (Requires a single server process, which SQLite on one disk implies anyway.)
+ */
+const LIVE_KEY = "__bridge_live_rooms_v1__";
+function liveRooms(): Map<string, WeakRef<RoomAggregate>> {
+  const g = globalThis as unknown as Record<string, Map<string, WeakRef<RoomAggregate>> | undefined>;
+  return (g[LIVE_KEY] ??= new Map());
+}
+
 export function createSqliteStore(dbPath: string): BridgeStore {
   const db = openDb(dbPath);
+  const live = liveRooms();
+  const deleteById = db.prepare("DELETE FROM rooms WHERE room_id = @room_id");
+
+  function remember(agg: RoomAggregate): RoomAggregate {
+    if (live.size > 500) {
+      for (const [id, ref] of live) if (!ref.deref()) live.delete(id);
+    }
+    live.set(agg.room.id, new WeakRef(agg));
+    return agg;
+  }
 
   const selectById = db.prepare(
     "SELECT data FROM rooms WHERE room_id = @room_id"
@@ -109,11 +133,13 @@ export function createSqliteStore(dbPath: string): BridgeStore {
   `);
 
   function readAggregate(roomId: string): RoomAggregate | undefined {
+    const held = live.get(roomId)?.deref();
+    if (held) return held;
     const row = selectById.get({ room_id: roomId }) as { data: string } | undefined;
     if (!row) return undefined;
     try {
       const parsed = JSON.parse(row.data) as SerializableAggregate;
-      return fromSerializable(parsed);
+      return remember(fromSerializable(parsed));
     } catch (err) {
       console.error("[sqlite-store] failed to parse aggregate", roomId, err);
       return undefined;
@@ -121,6 +147,8 @@ export function createSqliteStore(dbPath: string): BridgeStore {
   }
 
   function writeAggregate(agg: RoomAggregate): void {
+    // A slow request may finish after the room was deleted; don't bring it back.
+    if (agg.deleted) return;
     const payload = JSON.stringify(toSerializable(agg));
     upsert.run({
       room_id: agg.room.id,
@@ -142,9 +170,16 @@ export function createSqliteStore(dbPath: string): BridgeStore {
     },
 
     registerNewRoom(room) {
-      const agg = emptyAggregate(room);
+      const agg = remember(emptyAggregate(room));
       writeAggregate(agg);
       return agg;
+    },
+
+    deleteAggregate(roomId) {
+      const held = live.get(roomId)?.deref();
+      if (held) held.deleted = true;
+      live.delete(roomId);
+      deleteById.run({ room_id: roomId });
     },
 
     resolveRoomIdFromInviteCode(codeLower) {

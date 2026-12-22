@@ -43,7 +43,12 @@ export function projectRoomForParticipant(aggregate: RoomAggregate, participantI
     myFeedback: aggregate.feedbackByParticipant?.[participantId] ?? {},
     followUpDueAt: followUpDueAt(aggregate.room),
     debrief: aggregate.debrief,
-    riskState: aggregate.riskState,
+    // Everyone sees the same general level, never the detected signals: a list
+    // like "possible coercion" on a controlling person's screen could put the
+    // other one at risk.
+    riskLevel: aggregate.riskState?.level,
+    // Private: only this person learns that Bridge is concerned for them.
+    mySafetySupport: Boolean(aggregate.safetyByParticipant?.[participantId]),
     credits: aggregate.credits,
     entitlements: aggregate.room.entitlements,
     isBusiness: aggregate.room.isBusiness,

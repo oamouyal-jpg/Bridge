@@ -14,7 +14,27 @@ export function requireApiKey(): string {
   return k;
 }
 
+/**
+ * Daily ceiling on AI requests across the whole site, so a busy day (or a
+ * script) can't run up the bill. Resets at midnight UTC and on restart; also
+ * set a hard monthly limit in the OpenAI account itself.
+ */
+const BUDGET_KEY = "__bridge_ai_budget_v1__";
+function spendOneAiCall() {
+  const max = Number(process.env.BRIDGE_DAILY_AI_CALLS) || 3000;
+  const g = globalThis as unknown as Record<string, { day: string; used: number } | undefined>;
+  const day = new Date().toISOString().slice(0, 10);
+  if (g[BUDGET_KEY]?.day !== day) g[BUDGET_KEY] = { day, used: 0 };
+  const b = g[BUDGET_KEY]!;
+  if (b.used >= max) {
+    console.error(`[bridge] daily AI limit reached (${max}). Raise BRIDGE_DAILY_AI_CALLS to allow more.`);
+    throw new Error("Bridge has reached its limit for today. Please come back tomorrow; your conversation is saved.");
+  }
+  b.used += 1;
+}
+
 export function getOpenAI(): OpenAI {
+  spendOneAiCall();
   return new OpenAI({ apiKey: requireApiKey() });
 }
 

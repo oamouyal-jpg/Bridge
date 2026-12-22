@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { MailCheck } from "lucide-react";
+import { ConsentLine } from "@/components/legal/LegalLinks";
 import { AppTopBar } from "@/components/AppTopBar";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 import { Button } from "@/components/ui/button";
@@ -103,7 +104,8 @@ export default function SignInPage() {
                     <Button type="submit" size="lg" disabled={busy} className="w-full">
                       {busy ? a.sending : a.sendLink}
                     </Button>
-                  </form>
+                    <ConsentLine />
+              </form>
                 </CardContent>
               </>
             )}

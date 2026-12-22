@@ -1,12 +1,16 @@
 import { NextResponse } from "next/server";
 import { currentAccount, linkParticipant } from "@/lib/accounts";
 import { saveRoomAggregate } from "@/lib/store";
+import { clientIp, rateLimited } from "@/lib/rate-limit";
 import { joinRoom, resolveRoomIdFromCode } from "@/lib/room-service";
 
 export async function POST(
   request: Request,
   context: { params: Promise<{ roomId: string }> }
 ) {
+  // Also stops anyone guessing invite codes.
+  const limited = rateLimited(`join:${clientIp(request)}`, 20, 15);
+  if (limited) return limited;
   try {
     const { roomId: raw } = await context.params;
     const codeOrId = resolveRoomIdFromCode(raw) ?? raw;

@@ -27,6 +27,7 @@ export default function MyRoomsPage() {
   const router = useRouter();
   const [email, setEmail] = useState<string | null>(null);
   const [rooms, setRooms] = useState<MyRoom[] | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [remindersOn, setRemindersOn] = useState<boolean | null>(null);
 
   const load = useCallback(async () => {
@@ -73,6 +74,18 @@ export default function MyRoomsPage() {
       body: JSON.stringify({ on: next }),
     }).catch(() => undefined);
     if (!res?.ok) setRemindersOn(!next);
+  }
+
+  async function deleteAccount() {
+    const mine = rooms ?? [];
+    const res = await fetch("/api/me/account", { method: "DELETE" }).catch(() => undefined);
+    if (!res?.ok) {
+      alert(t.panels.error);
+      return;
+    }
+    // Forget the rooms on this device too.
+    for (const r of mine) localStorage.removeItem(`bridge_v2_${r.roomId}`);
+    window.location.replace("/");
   }
 
   async function signOut() {
@@ -156,6 +169,29 @@ export default function MyRoomsPage() {
               <Button type="button" size="sm" variant="secondary" className="shrink-0" onClick={() => void toggleReminders()}>
                 {remindersOn ? t.reminders.turnOff : t.reminders.turnOn}
               </Button>
+            </section>
+          )}
+
+          {rooms !== null && (
+            <section className="px-4 text-sm text-bridge-stone">
+              {confirmDelete ? (
+                <div className="space-y-3 rounded-xl border border-red-200 bg-white p-4">
+                  <h2 className="font-semibold text-bridge-ink">{t.legal.deleteTitle}</h2>
+                  <p className="leading-relaxed">{t.legal.deleteBody}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" size="sm" variant="destructive" onClick={() => void deleteAccount()}>
+                      {t.legal.deleteConfirm}
+                    </Button>
+                    <Button type="button" size="sm" variant="secondary" onClick={() => setConfirmDelete(false)}>
+                      {t.legal.cancel}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <button type="button" className="underline hover:text-bridge-ink" onClick={() => setConfirmDelete(true)}>
+                  {t.legal.deleteButton}
+                </button>
+              )}
             </section>
           )}
         </div>

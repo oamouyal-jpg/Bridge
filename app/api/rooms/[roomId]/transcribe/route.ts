@@ -3,6 +3,7 @@ import { isAiConfigured } from "@/lib/ai";
 import { getRequestLocale } from "@/lib/i18n/server-locale";
 import { requireParticipant } from "@/lib/participant-auth";
 import { getAggregate, resolveRoomIdFromCode } from "@/lib/room-service";
+import { rateLimited } from "@/lib/rate-limit";
 import { MAX_AUDIO_BYTES, transcribeAudio } from "@/lib/voice-service";
 
 /**
@@ -21,6 +22,8 @@ export async function POST(
 
     const auth = requireParticipant(request, agg);
     if (!auth.ok) return auth.response;
+    const limited = rateLimited(`voice:${auth.participantId}`, 60, 10);
+    if (limited) return limited;
 
     if (!isAiConfigured()) {
       // The client falls back to the browser's own speech recognition.

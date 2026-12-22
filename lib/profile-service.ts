@@ -1,5 +1,6 @@
 import { completeJson, isAiConfigured } from "./ai";
 import type { ParticipantProfile, EmotionalPrimary } from "./types";
+import { neutralProfile } from "./safety-service";
 import type { RoomAggregate } from "./store";
 import { saveRoomAggregate } from "./store";
 
@@ -72,8 +73,9 @@ export async function extractParticipantProfile(
   aggregate: RoomAggregate,
   participantId: string
 ): Promise<ParticipantProfile> {
-  if (!isAiConfigured()) {
-    const p = mockProfile(participantId);
+  const atRisk = Boolean(aggregate.safetyByParticipant?.[participantId]);
+  if (atRisk || !isAiConfigured()) {
+    const p = atRisk ? neutralProfile(participantId) : mockProfile(participantId);
     aggregate.profiles.set(participantId, p);
     const part = aggregate.participants.get(participantId);
     if (part) {

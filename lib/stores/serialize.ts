@@ -47,6 +47,7 @@ export type SerializableAggregate = {
   feedbackByParticipant?: Record<string, import("../types").ParticipantFeedback>;
   facilitatorTurns?: import("../types").FacilitatorTurn[];
   remindersSent?: Record<string, string[]>;
+  safetyByParticipant?: Record<string, { at: string }>;
 };
 
 export function toSerializable(agg: RoomAggregate): SerializableAggregate {
@@ -72,6 +73,7 @@ export function toSerializable(agg: RoomAggregate): SerializableAggregate {
     feedbackByParticipant: agg.feedbackByParticipant,
     facilitatorTurns: agg.facilitatorTurns,
     remindersSent: agg.remindersSent,
+    safetyByParticipant: agg.safetyByParticipant,
   };
 }
 
@@ -102,5 +104,6 @@ export function fromSerializable(data: SerializableAggregate): RoomAggregate {
     feedbackByParticipant: data.feedbackByParticipant,
     facilitatorTurns: data.facilitatorTurns,
     remindersSent: data.remindersSent,
+    safetyByParticipant: data.safetyByParticipant,
   };
 }

@@ -1,0 +1,47 @@
+# Render blueprint: New > Blueprint > pick this repository.
+# One always-on server with a disk. Do not scale past one instance: the
+# database is a file on the disk, and live rooms and reminders are in memory.
+services:
+  - type: web
+    name: bridge
+    runtime: node
+    plan: starter
+    numInstances: 1
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: false
+    domains:
+      - bridgetalk.online
+    disk:
+      name: bridge-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: BRIDGE_DB_PATH
+        value: /var/data/bridge.db
+      - key: NEXT_PUBLIC_APP_URL
+        value: https://bridgetalk.online
+      - key: BRIDGE_PUBLIC_URL
+        value: https://bridgetalk.online
+      - key: BRIDGE_EMAIL_FROM
+        value: Bridge <hello@bridgetalk.online>
+      - key: BRIDGE_FREE_MODE
+        value: "true"
+      - key: BRIDGE_FOLLOWUP_HOURS
+        value: "72"
+      - key: BRIDGE_DAILY_AI_CALLS
+        value: "3000"
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+      - key: BRIDGE_SESSION_SECRET
+        generateValue: true
+      - key: BRIDGE_ADMIN_TOKEN
+        generateValue: true
+      # Asked for once when the blueprint is created; never stored in the code.
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false

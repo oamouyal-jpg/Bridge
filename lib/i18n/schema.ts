@@ -466,4 +466,26 @@ export type BridgeMessages = {
     offDone: string;
     offFailed: string;
   };
+  /** Private and shared safety support. */
+  support: {
+    privateTitle: string;
+    privateBody: string;
+    emergency: string;
+    findHelp: string;
+    hide: string;
+    leaveNow: string;
+    sharedTitle: string;
+    sharedBody: string;
+  };
+  /** Consent line, legal links and account deletion. */
+  legal: {
+    privacy: string;
+    terms: string;
+    agree: string;
+    deleteTitle: string;
+    deleteBody: string;
+    deleteButton: string;
+    deleteConfirm: string;
+    cancel: string;
+  };
 };

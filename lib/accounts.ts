@@ -39,6 +39,8 @@ interface AccountStore {
   linkRoom(accountId: string, roomId: string, participantId: string): void;
   rooms(accountId: string): AccountRoom[];
   update(accountId: string, patch: { locale?: string; remindersOff?: boolean }): void;
+  /** Remove the account, its sign-in links and its list of rooms. */
+  remove(accountId: string): void;
   /** Every saved seat, for the reminder sweep. */
   allLinks(): (AccountRoom & { accountId: string })[];
 }
@@ -82,6 +84,12 @@ function memoryStore(): AccountStore {
     update(accountId, patch) {
       const a = s.accounts.get(accountId);
       if (a) s.accounts.set(accountId, { ...a, ...patch });
+    },
+    remove(accountId) {
+      const a = s.accounts.get(accountId);
+      for (const [h, t] of s.tokens) if (t.email === a?.email) s.tokens.delete(h);
+      s.accounts.delete(accountId);
+      s.rooms.delete(accountId);
     },
     allLinks: () => [...s.rooms.entries()].flatMap(([accountId, list]) => list.map((r) => ({ ...r, accountId }))),
   };
@@ -168,6 +176,12 @@ function sqliteStore(dbPath: string): AccountStore {
     update(accountId, patch) {
       if (patch.locale !== undefined) setLocale.run(patch.locale, accountId);
       if (patch.remindersOff !== undefined) setReminders.run(patch.remindersOff ? 1 : 0, accountId);
+    },
+    remove(accountId) {
+      const a = byId.get(accountId) as Row | undefined;
+      if (a) db.prepare("DELETE FROM login_tokens WHERE email = ?").run(a.email);
+      db.prepare("DELETE FROM account_rooms WHERE account_id = ?").run(accountId);
+      db.prepare("DELETE FROM accounts WHERE id = ?").run(accountId);
     },
     allLinks: () =>
       (everyLink.all() as { account_id: string; room_id: string; participant_id: string; linked_at: string }[]).map((r) => ({
@@ -285,6 +299,10 @@ export function linkParticipant(agg: RoomAggregate, participantId: string, accou
 
 export function accountRooms(accountId: string): AccountRoom[] {
   return store().rooms(accountId);
+}
+
+export function deleteAccountRecord(accountId: string): void {
+  store().remove(accountId);
 }
 
 // ---------- Reminders ----------

@@ -19,6 +19,9 @@ import { currentAccount } from "./accounts";
 export const TOKEN_HEADER = "x-bridge-token";
 export const PARTICIPANT_HEADER = "x-bridge-participant";
 
+/** Stands in for a hash after someone deleted their data: no token can match it. */
+export const REVOKED_TOKEN_HASH = "0".repeat(64);
+
 function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
@@ -46,7 +49,8 @@ export function isAuthorizedParticipant(
 ): boolean {
   if (!participantId || !agg.participants.has(participantId)) return false;
   const expected = agg.participantTokenHashes?.[participantId];
-  if (!expected) return true; // legacy participant, created before tokens
+  // Rooms created before tokens existed: only ever in local development data.
+  if (!expected) return process.env.NODE_ENV !== "production";
   const token = request.headers.get(TOKEN_HEADER) ?? "";
   if (token && tokenMatches(expected, token)) return true;
   // Signed in on another device: the account this seat is saved to may act for it.

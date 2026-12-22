@@ -1,5 +1,6 @@
 "use client";
 
+import { ConsentLine } from "@/components/legal/LegalLinks";
 import { AppTopBar } from "@/components/AppTopBar";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -162,6 +163,7 @@ export default function CreateRoomPage() {
                 <Button type="submit" size="lg" disabled={loading} className="w-full">
                   {loading ? t.create.submitting : t.create.submit}
                 </Button>
+                <ConsentLine />
               </form>
             </CardContent>
           </Card>

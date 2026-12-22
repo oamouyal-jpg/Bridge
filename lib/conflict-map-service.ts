@@ -17,6 +17,8 @@ Do not moralize.
 Do not choose a winner.
 Focus on dynamics, not blame.
 
+The summary is shown to BOTH people. In it, never mention or hint at anything only one of them said privately, and especially not fear, safety, violence, control, affairs or plans to leave. Keep it to the shared topic in general words.
+
 Return valid JSON only with:
 - surfaceIssue
 - underlyingIssue
@@ -41,6 +43,7 @@ You receive several participant profiles (private intake summaries). Your task i
 - summary (fair, neutral, actionable)
 
 Do not moralize or label people as "the problem."
+The summary is shown to everyone. In it, never mention or hint at anything only one person said privately, and especially not fear, safety, violence or control.
 Return valid JSON only with the same keys as for a pair: surfaceIssue, underlyingIssue, participantAView, participantBView, sharedNeeds, opposingNeeds, escalationRisks, mediationGoals, recommendedTone, summary.`;
 
 function mockMap(roomId: string): ConflictMap {

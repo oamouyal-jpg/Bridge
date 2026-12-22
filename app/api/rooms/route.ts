@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { currentAccount, linkParticipant } from "@/lib/accounts";
 import { saveRoomAggregate } from "@/lib/store";
+import { clientIp, rateLimited } from "@/lib/rate-limit";
 import { createRoom } from "@/lib/room-service";
 import type { RoomCategory } from "@/lib/types";
 
 export async function POST(request: Request) {
+  const limited = rateLimited(`create:${clientIp(request)}`, 20, 60);
+  if (limited) return limited;
   try {
     const body = (await request.json()) as {
       title?: string;

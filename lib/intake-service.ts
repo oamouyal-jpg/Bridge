@@ -296,7 +296,15 @@ export async function respondIntake(
   const baseSystem =
     aggregate.participants.size > 2 ? `${INTAKE_SYSTEM}${GROUP_INTAKE_SYSTEM_APPEND}` : INTAKE_SYSTEM;
   const intakeSystem = locale ? `${baseSystem}${localeSystemInstruction(locale)}` : baseSystem;
-  const parsed = await completeJson<IntakeTurnResult>(intakeSystem, userPrompt);
+  let parsed: IntakeTurnResult;
+  try {
+    parsed = await completeJson<IntakeTurnResult>(intakeSystem, userPrompt);
+  } catch (err) {
+    // Take the answer back out, so sending it again doesn't record it twice.
+    const list = aggregate.intakeMessages.get(participantId);
+    if (list?.at(-1)?.role === "user") list.pop();
+    throw err;
+  }
   let normalized = normalizeTurn(parsed);
 
   const afterTurn = turnsBefore + 1; // this response counts as next assistant message

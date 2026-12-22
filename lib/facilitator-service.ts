@@ -27,7 +27,7 @@ Choose the single most useful move:
 - "name_pattern": when the same loop repeats (one pursues and the other withdraws, blame then defend, one always gives in), describe it neutrally as something they do together, and ask each what they are protecting.
 - "move_to_request": when feelings have been heard on both sides, ask for one specific, doable request.
 - "agreement": when they have reached something concrete, state it back plainly and ask both to confirm or adjust it.
-- "safety": if anything suggests fear, coercion, threats or abuse, slow everything down, do not push for agreement, and say that private support may be the right next step.
+- "safety": if anything suggests fear, coercion, threats or abuse, slow everything down and do not push for agreement. Say only, in general words addressed to everyone, that it is fine to pause and that nobody has to settle anything today. Never say or imply that someone seems afraid, unsafe or at risk: the other person reads this too.
 
 Getting to the truth:
 - Never decide who is right, and never call anyone a liar or manipulative. Treat each statement as that person's experience until the facts are on the table.
@@ -119,7 +119,13 @@ function buildContext(agg: RoomAggregate, afterMessageId?: string): { user: stri
 
   const latest = afterMessageId ? agg.sharedMessages.find((m) => m.id === afterMessageId) : undefined;
 
+  const atRisk = people.filter((p) => agg.safetyByParticipant?.[p.id]).map((p) => p.displayName);
+  const caution = atRisk.length
+    ? `CONFIDENTIAL SAFETY NOTE. ${atRisk.join(" and ")} may not be safe in this relationship. Never reveal, mention or hint at this, not in the message and not in any hint. Do not ask ${atRisk.join(" or ")} to own a part of it, justify themselves, give details of being hurt or afraid, see the other side, or compromise. Do not use "invite_accountability", "name_pattern", "move_to_request" or "agreement". Keep to low-stakes, practical questions and an easy way to pause.`
+    : "";
+
   const user = [
+    caution,
     `People: ${people.map((p) => p.displayName).join(", ")} (room type: ${agg.room.category}).`,
     "",
     map
@@ -254,7 +260,9 @@ async function runFacilitatorTurnInner(roomId: string, opts: { afterMessageId?: 
   const fresh = getOrCreateAggregate(roomId);
   if (!fresh) return;
   fresh.facilitatorTurns ??= [];
-  if (fresh.facilitatorTurns.some((t) => (t.afterMessageId ?? null) === (turn.afterMessageId ?? null))) return;
-  fresh.facilitatorTurns.push(turn);
+  // Usually the same live object, which already holds the turn; always save it.
+  if (!fresh.facilitatorTurns.some((t) => (t.afterMessageId ?? null) === (turn.afterMessageId ?? null))) {
+    fresh.facilitatorTurns.push(turn);
+  }
   saveRoomAggregate(fresh);
 }

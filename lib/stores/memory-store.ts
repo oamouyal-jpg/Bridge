@@ -53,7 +53,17 @@ export const memoryStore: BridgeStore = {
     return getState().rooms.get(roomId);
   },
 
+  deleteAggregate(roomId) {
+    const s = getState();
+    const agg = s.rooms.get(roomId);
+    if (!agg) return;
+    agg.deleted = true;
+    s.rooms.delete(roomId);
+    s.inviteCodeToRoomId.delete(agg.room.inviteCode.toLowerCase());
+  },
+
   saveAggregate(agg) {
+    if (agg.deleted) return;
     const s = getState();
     s.rooms.set(agg.room.id, agg);
     s.inviteCodeToRoomId.set(agg.room.inviteCode.toLowerCase(), agg.room.id);

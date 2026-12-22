@@ -124,7 +124,9 @@ export function PrivateComposer({
       if (!res.ok) throw new Error(data.error ?? t.panels.error);
 
       if (data.ok === false && data.phase === "safety") {
-        setError(data.safety?.userMessage ?? "Safety pause — please revise or seek human support.");
+        setError(data.safety?.userMessage || t.support.emergency);
+        // Shows the private support card, if one applies.
+        await onSent();
         return;
       }
 

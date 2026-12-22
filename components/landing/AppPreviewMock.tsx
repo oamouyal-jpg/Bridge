@@ -40,7 +40,7 @@ export function AppPreviewMock({ compact = false }: AppPreviewMockProps) {
             <span className="h-2.5 w-2.5 rounded-full bg-[#9ccc8a]" />
           </div>
           <p className="truncate text-center text-[11px] font-medium text-bridge-stone sm:flex-1">
-            bridge.app · Room <span className="font-mono text-bridge-ink/80">K7-M2-QP</span>
+            bridgetalk.online · Room <span className="font-mono text-bridge-ink/80">K7-M2-QP</span>
           </p>
           <span className="hidden rounded-full bg-bridge-sage/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-bridge-sage sm:inline">
             Active
@@ -48,7 +48,7 @@ export function AppPreviewMock({ compact = false }: AppPreviewMockProps) {
         </div>
 
         <div
-          className={`grid grid-cols-1 divide-y divide-bridge-mist md:grid-cols-2 md:divide-x md:divide-y-0 ${
+          className={`grid grid-cols-1 overflow-hidden divide-y divide-bridge-mist md:grid-cols-2 md:divide-x md:divide-y-0 ${
             compact
               ? "h-[min(300px,48vh)]"
               : "h-[min(520px,70vh)]"
@@ -113,13 +113,12 @@ export function AppPreviewMock({ compact = false }: AppPreviewMockProps) {
                 />
               )}
               <div
-                className={`mt-auto rounded-lg border border-bridge-mist bg-bridge-cream/40 px-3 py-2 text-[10px] text-bridge-stone transition-opacity ${
+                className={`mt-auto shrink-0 rounded-lg border border-bridge-mist bg-bridge-cream/40 px-3 py-2 text-[10px] text-bridge-stone transition-opacity ${
                   step >= 3 ? "opacity-100" : "opacity-50"
                 }`}
               >
                 <Shield className="mb-1 inline h-3 w-3 text-bridge-sage" aria-hidden />
-                Reality check & insight panels update as the thread grows — optional paid reports when
-                you want a written path forward.
+                Reality check & insight panels update as the thread grows.
               </div>
             </div>
           </div>

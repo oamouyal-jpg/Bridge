@@ -7,6 +7,7 @@ import { ShareAppLink } from "@/components/ShareAppLink";
 import { BrandMark } from "@/components/BrandMark";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 import { AccountLink } from "@/components/account/AccountLink";
 
 function HomeHeader() {
@@ -88,6 +89,7 @@ function HomeFooter() {
           <p className="max-w-2xl leading-relaxed">{t.footer.crisis}</p>
           <div className="flex items-center gap-4">
             <LanguageSwitcher className="sm:hidden" />
+            <LegalLinks />
             <p>© {new Date().getFullYear()} Bridge</p>
           </div>
         </div>
