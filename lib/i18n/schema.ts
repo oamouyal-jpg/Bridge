@@ -8,6 +8,31 @@ export type BridgeMessages = {
     share: string;
     demo: string;
   };
+  /** The landing page animation. Maya is a woman and Daniel a man, for languages that need it. */
+  story: {
+    maya: string;
+    daniel: string;
+    hurtTitle: string;
+    hurtMaya: string;
+    hurtDaniel: string;
+    askTitle: string;
+    askPrivate: string;
+    askQuestion: string;
+    askAnswer: string;
+    softenTitle: string;
+    softenLabel: string;
+    softenText: string;
+    hearTitle: string;
+    hearDaniel: string;
+    hearMaya: string;
+    agreeTitle: string;
+    agreeOne: string;
+    agreeTwo: string;
+    agreeBoth: string;
+    caption: string;
+    play: string;
+    pause: string;
+  };
   hero: {
     badge: string;
     h1a: string;

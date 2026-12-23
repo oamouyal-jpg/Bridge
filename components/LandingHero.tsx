@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { AppPreviewMock } from "@/components/landing/AppPreviewMock";
+import { ResolutionStory } from "@/components/landing/ResolutionStory";
 import { useAccount } from "@/components/account/useAccount";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 import { isRtlLocale } from "@/lib/i18n/types";
@@ -66,9 +66,9 @@ export function LandingHero() {
             aria-hidden
           />
           <div className="rounded-2xl border border-bridge-mist bg-white p-2 shadow-bridge-lift">
-            <AppPreviewMock compact />
+            <ResolutionStory />
           </div>
-          <p className="mt-3 text-center text-xs text-bridge-stone">{t.hero.demoCaption}</p>
+          <p className="mt-3 text-center text-xs text-bridge-stone">{t.story.caption}</p>
         </div>
       </div>
     </section>

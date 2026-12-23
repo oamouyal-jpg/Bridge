@@ -37,14 +37,12 @@ import type {
 import { useRoomUiStore } from "@/stores/room-ui-store";
 import {
   CheckCircle2,
-  Clock,
   FileText,
   Loader2,
   Lock,
   MessagesSquare,
   SlidersHorizontal,
   UserPlus,
-  Users,
 } from "lucide-react";
 import { WarmPageFrame } from "@/components/WarmPageFrame";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
@@ -422,12 +420,6 @@ export default function RoomPage() {
                     {t.room.intake.completeHeading}
                   </p>
                   <p>{t.room.intake.completeBody}</p>
-                  {(data.others?.some((o) => !o.intakeCompleted) ?? false) && (
-                    <p className="flex items-start gap-2 rounded-lg bg-bridge-sand/70 p-3 text-bridge-ink">
-                      <Clock className="mt-0.5 h-4 w-4 shrink-0 text-bridge-stone" aria-hidden />
-                      {t.room.intake.completeWaiting}
-                    </p>
-                  )}
                 </CardContent>
               </Card>
             ) : (
@@ -441,46 +433,6 @@ export default function RoomPage() {
           </div>
 
           <aside className="space-y-4 lg:sticky lg:top-36">
-            <div className="flex gap-3 rounded-xl border border-bridge-mist bg-white p-4 text-sm shadow-bridge">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-bridge-honey text-bridge-sage">
-                {participants.length === 1 ? (
-                  <Lock className="h-4 w-4" aria-hidden />
-                ) : (
-                  <Users className="h-4 w-4" aria-hidden />
-                )}
-              </span>
-              <div className="min-w-0 space-y-1 leading-relaxed">
-                {participants.length === 1 ? (
-                  <>
-                    <p className="font-semibold text-bridge-ink">{t.room.intake.soloHeading}</p>
-                    <p className="text-bridge-stone">{t.room.intake.soloBody1}</p>
-                  </>
-                ) : participants.length < joinCap ? (
-                  <>
-                    <p className="font-semibold text-bridge-ink">
-                      {t.room.intake.partialHeading
-                        .replace("{n}", String(participants.length))
-                        .replace("{cap}", String(joinCap))}
-                    </p>
-                    <p className="text-bridge-stone">{t.room.intake.partialBody}</p>
-                  </>
-                ) : (
-                  <>
-                    <p className="font-semibold text-bridge-ink">
-                      {joinCap <= 2 ? t.room.intake.readyHeadingPair : t.room.intake.readyHeadingGroup}
-                    </p>
-                    <p className="text-bridge-stone">
-                      {t.room.intake.readyBody1}
-                      <strong className="font-semibold text-bridge-ink">
-                        {t.room.intake.readyBodyEmphasis}
-                      </strong>
-                      {t.room.intake.readyBody2}
-                    </p>
-                  </>
-                )}
-              </div>
-            </div>
-
             {participants.length < joinCap && (
               <div className="rounded-xl border border-bridge-mist bg-white p-5 shadow-bridge">
                 <p className="flex items-center gap-2 font-semibold text-bridge-ink">
@@ -548,9 +500,6 @@ export default function RoomPage() {
           <div className={`mx-auto flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${showOptions ? "" : "max-w-3xl"}`}>
             <div className="min-w-0">
               <h2 className="text-lg font-semibold text-bridge-ink">{t.room.sharedSession.title}</h2>
-              <p className="mt-0.5 text-sm leading-relaxed text-bridge-stone">
-                {t.room.sharedSession.subtitle}
-              </p>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               <Button
