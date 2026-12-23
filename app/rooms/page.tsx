@@ -8,7 +8,7 @@ import { AppTopBar } from "@/components/AppTopBar";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 import { Button } from "@/components/ui/button";
 import { WarmPageFrame } from "@/components/WarmPageFrame";
-import { loadSession, saveSession } from "@/lib/bridge-session";
+import { adoptSeat, clearSession, deviceRoomIds, fetchSeat, roomFetch } from "@/lib/bridge-session";
 import type { RoomStatus } from "@/lib/types";
 
 type MyRoom = {
@@ -19,6 +19,8 @@ type MyRoom = {
   status: RoomStatus;
   updatedAt: string;
   others: string[];
+  /** Only saved on this device, not to an email. */
+  deviceOnly?: boolean;
 };
 
 export default function MyRoomsPage() {
@@ -28,17 +30,30 @@ export default function MyRoomsPage() {
   const [email, setEmail] = useState<string | null>(null);
   const [rooms, setRooms] = useState<MyRoom[] | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
   const [remindersOn, setRemindersOn] = useState<boolean | null>(null);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/me/rooms", { cache: "no-store" });
-    if (res.status === 401) {
+    const out = res.status === 401;
+    const ids = deviceRoomIds();
+    if (out && ids.length === 0) {
       router.replace("/signin?next=/rooms");
       return;
     }
-    const data = (await res.json()) as { email: string; rooms: MyRoom[] };
+    const data = out ? { email: null, rooms: [] } : ((await res.json()) as { email: string; rooms: MyRoom[] });
+    // Rooms this device can open that aren't saved to the email yet.
+    const known = new Set(data.rooms.map((r) => r.roomId));
+    const local = await Promise.all(ids.filter((id) => !known.has(id)).map((id) => fetchSeat(id)));
+    const deviceRooms = local.flatMap((i): MyRoom[] =>
+      i?.seat && i.status
+        ? [{ roomId: i.roomId, ...i.seat, title: i.title ?? "", status: i.status, updatedAt: i.updatedAt ?? "", others: i.others, deviceOnly: true }]
+        : []
+    );
+    setSignedOut(out);
     setEmail(data.email);
-    setRooms(data.rooms);
+    setRooms([...data.rooms, ...deviceRooms].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
+    if (out) return;
     const rem = (await (await fetch("/api/me/reminders", { cache: "no-store" })).json()) as { on?: boolean };
     setRemindersOn(rem.on ?? null);
   }, [router]);
@@ -59,10 +74,21 @@ export default function MyRoomsPage() {
   function open(r: MyRoom) {
     // This device may never have been in the room: remember which seat is ours.
     // The sign-in cookie proves it to the server, so no device token is needed.
-    if (loadSession(r.roomId)?.participantId !== r.participantId) {
-      saveSession(r.roomId, { participantId: r.participantId, displayName: r.displayName });
-    }
+    adoptSeat({ roomId: r.roomId, seat: { participantId: r.participantId, displayName: r.displayName }, others: r.others });
     router.push(`/room/${r.roomId}`);
+  }
+
+  /** Deliberate, never automatic here: on a shared computer the room may be someone else's. */
+  async function saveToEmail(r: MyRoom) {
+    const res = await roomFetch(r.roomId, `/api/rooms/${encodeURIComponent(r.roomId)}/link`, { method: "POST" }).catch(() => undefined);
+    if (res?.ok) await load();
+    else alert(t.panels.error);
+  }
+
+  function forget(r: MyRoom) {
+    if (!window.confirm(a.forgetConfirm)) return;
+    clearSession(r.roomId);
+    setRooms((list) => list?.filter((x) => x.roomId !== r.roomId) ?? null);
   }
 
   async function toggleReminders() {
@@ -84,12 +110,14 @@ export default function MyRoomsPage() {
       return;
     }
     // Forget the rooms on this device too.
-    for (const r of mine) localStorage.removeItem(`bridge_v2_${r.roomId}`);
+    for (const r of mine) clearSession(r.roomId);
     window.location.replace("/");
   }
 
   async function signOut() {
     await fetch("/api/auth/logout", { method: "POST" });
+    // Saved to the email, so nothing is lost; the next person on this device can't open them.
+    for (const r of rooms ?? []) if (!r.deviceOnly) clearSession(r.roomId);
     router.replace("/");
   }
 
@@ -110,12 +138,23 @@ export default function MyRoomsPage() {
                   {a.startNew}
                 </Link>
               </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={() => void signOut()}>
-                <LogOut className="h-4 w-4" aria-hidden />
-                {a.signOut}
-              </Button>
+              {email && (
+                <Button type="button" variant="ghost" size="sm" onClick={() => void signOut()}>
+                  <LogOut className="h-4 w-4" aria-hidden />
+                  {a.signOut}
+                </Button>
+              )}
             </div>
           </div>
+
+          {signedOut && (
+            <div className="space-y-3 rounded-xl border border-bridge-sage/30 bg-white p-4 text-sm leading-relaxed text-bridge-stone">
+              <p>{a.deviceNote}</p>
+              <Button asChild size="sm">
+                <Link href="/signin?next=/rooms">{a.saveRoomButton}</Link>
+              </Button>
+            </div>
+          )}
 
           {rooms === null ? (
             <p className="flex items-center gap-2 text-sm text-bridge-stone">
@@ -146,6 +185,18 @@ export default function MyRoomsPage() {
                       <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden />
                     </span>
                   </button>
+                  {r.deviceOnly && (
+                    <div className="mt-1 flex flex-wrap gap-x-4 px-4 text-xs">
+                      {email && (
+                        <button type="button" onClick={() => void saveToEmail(r)} className="font-medium text-bridge-sage underline">
+                          {a.saveRoomButton}
+                        </button>
+                      )}
+                      <button type="button" onClick={() => forget(r)} className="text-bridge-stone underline hover:text-bridge-ink">
+                        {a.forget}
+                      </button>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
@@ -172,7 +223,7 @@ export default function MyRoomsPage() {
             </section>
           )}
 
-          {rooms !== null && (
+          {rooms !== null && email && (
             <section className="px-4 text-sm text-bridge-stone">
               {confirmDelete ? (
                 <div className="space-y-3 rounded-xl border border-red-200 bg-white p-4">

@@ -58,6 +58,19 @@ export function isAuthorizedParticipant(
   return Boolean(linked && currentAccount(request)?.id === linked);
 }
 
+/**
+ * The seat this request already holds in the room, by device token or by
+ * signed-in account. Used so that nobody can end up on someone else's side
+ * by entering the invite code of a room they are already in.
+ */
+export function findSeat(request: Request, agg: RoomAggregate): string | undefined {
+  const headerId = request.headers.get(PARTICIPANT_HEADER) ?? "";
+  if (headerId && isAuthorizedParticipant(request, agg, headerId)) return headerId;
+  const account = currentAccount(request);
+  if (!account) return undefined;
+  return agg.room.participantIds.find((id) => agg.participants.get(id)?.accountId === account.id);
+}
+
 export type ParticipantAuth =
   | { ok: true; participantId: string }
   | { ok: false; response: NextResponse };

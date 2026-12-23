@@ -106,6 +106,8 @@ export function ShareInviteLinks({
         {copied === "code" && <span className="text-bridge-sage">{t.room.header.copied}</span>}
       </p>
 
+      <p className="text-xs leading-relaxed text-bridge-stone">{t.account.codeForThem}</p>
+
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" size={compact ? "icon" : "sm"} className={shareBtn} asChild>
           <a href={whatsAppShareUrl(message)} target="_blank" rel="noopener noreferrer" aria-label={t.share.whatsapp}>

@@ -11,7 +11,7 @@ import { RoomJoinToasts, type RoomJoinToast } from "@/components/RoomJoinToasts"
 import { SharedThread } from "@/components/SharedThread";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { clearSession, loadSession, roomFetch, type BridgeSession } from "@/lib/bridge-session";
+import { adoptSeat, clearSession, fetchSeat, loadSession, roomFetch, type BridgeSession } from "@/lib/bridge-session";
 import { MonetizationPanel } from "@/components/MonetizationPanel";
 import { PaywallModal } from "@/components/PaywallModal";
 import { SafetySignalsBanner } from "@/components/SafetySignalsBanner";
@@ -100,8 +100,21 @@ export default function RoomPage() {
   const [ending, setEnding] = useState(false);
   const [sessionReady, setSessionReady] = useState(false);
   useEffect(() => {
-    setSession(loadSession(rawId));
-    setSessionReady(true);
+    let cancelled = false;
+    void (async () => {
+      let s = loadSession(rawId);
+      if (!s) {
+        // New device, but signed in: the server knows which side is ours.
+        const info = await fetchSeat(rawId);
+        s = info && adoptSeat(info);
+      }
+      if (cancelled) return;
+      setSession(s);
+      setSessionReady(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [rawId]);
 
   const resetUi = useRoomUiStore((s) => s.reset);
@@ -117,7 +130,10 @@ export default function RoomPage() {
       // This device's saved seat is no longer valid: fall back to the
       // "you're not in this room yet" screen instead of a raw error.
       clearSession(rawId);
-      setSession(null);
+      const info = await fetchSeat(rawId);
+      const mine = info && adoptSeat(info);
+      setSession(mine);
+      if (mine) return;
       setData(null);
       return;
     }
@@ -280,9 +296,14 @@ export default function RoomPage() {
               </span>
               <p className="text-base font-medium text-bridge-ink">{t.room.noSessionBody1}</p>
               <p>{t.room.noSessionBody2}</p>
-              <Button asChild>
-                <Link href={joinHref}>{t.room.noSessionButton}</Link>
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button asChild>
+                  <Link href={`/signin?next=${encodeURIComponent(`/room/${rawId}`)}`}>{t.account.returnButton}</Link>
+                </Button>
+                <Button asChild variant="secondary">
+                  <Link href={joinHref}>{t.room.noSessionButton}</Link>
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </main>

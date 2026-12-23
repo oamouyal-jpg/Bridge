@@ -59,7 +59,7 @@ export default function VerifyPage() {
                 <>
                   <p role="alert" className="text-sm leading-relaxed text-red-800">{a.verifyFailed}</p>
                   <Button asChild variant="secondary">
-                    <Link href="/signin">{a.sendLink}</Link>
+                    <Link href={`/signin?next=${encodeURIComponent(next)}`}>{a.sendLink}</Link>
                   </Button>
                 </>
               ) : (

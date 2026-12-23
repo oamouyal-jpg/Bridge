@@ -9,7 +9,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { WarmPageFrame } from "@/components/WarmPageFrame";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
-import { saveSession } from "@/lib/bridge-session";
+import Link from "next/link";
+import { adoptSeat, fetchSeat, roomAuthHeaders, saveSession, type SeatInfo } from "@/lib/bridge-session";
 
 export default function JoinRoomPage() {
   const router = useRouter();
@@ -18,6 +19,7 @@ export default function JoinRoomPage() {
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [room, setRoom] = useState<SeatInfo | null>(null);
   const nameRef = useRef<HTMLInputElement | null>(null);
   const codeRef = useRef<HTMLInputElement | null>(null);
 
@@ -33,23 +35,51 @@ export default function JoinRoomPage() {
     }
   }, []);
 
+  // As soon as the code is complete: if this person is already in the room,
+  // take them to their own side instead of offering them the empty seat.
+  useEffect(() => {
+    const trimmed = code.trim();
+    setRoom(null);
+    if (trimmed.length < 6) return;
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      const info = await fetchSeat(trimmed);
+      if (cancelled || !info) return;
+      if (adoptSeat(info)) router.replace(`/room/${info.roomId}`);
+      else setRoom(info);
+    }, 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [code, router]);
+
+  const returnHref = `/signin?next=${encodeURIComponent(room ? `/room/${room.roomId}` : "/rooms")}`;
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setLoading(true);
     try {
       const trimmed = code.trim();
+      const info = await fetchSeat(trimmed);
+      if (info && adoptSeat(info)) {
+        router.push(`/room/${info.roomId}`);
+        return;
+      }
       const res = await fetch(`/api/rooms/${encodeURIComponent(trimmed)}/join`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(info ? roomAuthHeaders(info.roomId) : {}) },
         body: JSON.stringify({ displayName: name }),
       });
       const data = (await res.json()) as {
         error?: string;
+        code?: string;
         room?: { id: string };
         participant?: { id: string; displayName: string };
         token?: string;
       };
+      if (data.code === "NAME_TAKEN") throw new Error(t.account.nameTaken.replace("{name}", name.trim()));
       if (!res.ok) throw new Error(data.error ?? "Could not join.");
       if (!data.room || !data.participant) throw new Error("Invalid response.");
       saveSession(data.room.id, {
@@ -104,6 +134,11 @@ export default function JoinRoomPage() {
                     disabled={loading}
                   />
                 </label>
+                {room && room.others.length > 0 && (
+                  <p className="rounded-lg border border-bridge-mist bg-bridge-cream px-3 py-2 text-sm text-bridge-stone" role="status">
+                    {t.account.joinAs.replace("{names}", room.others.join(", "))}
+                  </p>
+                )}
                 {error && (
                   <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
                     {error}
@@ -114,6 +149,12 @@ export default function JoinRoomPage() {
                 </Button>
                 <ConsentLine />
               </form>
+              <div className="mt-6 border-t border-bridge-mist pt-5 text-sm leading-relaxed text-bridge-stone">
+                <p>{t.account.alreadyIn}</p>
+                <Button asChild variant="secondary" size="sm" className="mt-3">
+                  <Link href={returnHref}>{t.account.returnButton}</Link>
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </div>

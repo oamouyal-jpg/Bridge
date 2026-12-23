@@ -5,7 +5,7 @@ import type { RoomAggregate } from "./store";
  * Email accounts with passwordless sign-in.
  *
  * Sign-in: we email a one-time link (token stored only as a SHA-256 hash,
- * valid 15 minutes, single use). Confirming it sets an HMAC-signed,
+ * valid 24 hours, single use). Confirming it sets an HMAC-signed,
  * httpOnly session cookie. No passwords are ever stored.
  *
  * Rooms: a participant can be linked to an account (`Participant.accountId`).
@@ -15,8 +15,10 @@ import type { RoomAggregate } from "./store";
  */
 
 export const SESSION_COOKIE = "bridge_account";
-const SESSION_DAYS = 30;
-const LINK_MINUTES = 15;
+/** Renewed on every visit (see /api/auth/me), so regular users stay signed in. */
+const SESSION_DAYS = 90;
+/** Anyone who can read the inbox can request a new link anyway, so a day costs little. */
+const LINK_MINUTES = 24 * 60;
 
 export type Account = {
   id: string;
@@ -255,6 +257,20 @@ export function sessionCookieValue(accountId: string): { value: string; maxAge: 
   return { value: `${payload}.${sign(payload)}`, maxAge };
 }
 
+/** Options for the sign-in cookie. */
+export function sessionCookie(accountId: string) {
+  const { value, maxAge } = sessionCookieValue(accountId);
+  return {
+    name: SESSION_COOKIE,
+    value,
+    maxAge,
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  };
+}
+
 function readCookie(request: Request, name: string): string | undefined {
   const header = request.headers.get("cookie") ?? "";
   for (const part of header.split(";")) {
@@ -292,6 +308,8 @@ export function linkParticipant(agg: RoomAggregate, participantId: string, accou
   const p = agg.participants.get(participantId);
   if (!p) return false;
   if (p.accountId && p.accountId !== accountId) return false;
+  // One person, one side: an account can never hold two seats in the same room.
+  for (const o of agg.participants.values()) if (o.id !== participantId && o.accountId === accountId) return false;
   p.accountId = accountId;
   store().linkRoom(accountId, agg.room.id, participantId);
   return true;

@@ -440,6 +440,15 @@ export type BridgeMessages = {
     saveRoomBody: string;
     saveRoomButton: string;
     roomSaved: string;
+    continueCta: string;
+    alreadyIn: string;
+    returnButton: string;
+    joinAs: string;
+    nameTaken: string;
+    codeForThem: string;
+    deviceNote: string;
+    forget: string;
+    forgetConfirm: string;
   };
   /** Reminder emails and the reminder on/off setting. */
   reminders: {

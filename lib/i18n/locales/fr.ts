@@ -164,8 +164,7 @@ export const fr: BridgeMessages = {
     steps: { private: "Échange privé", shared: "Conversation partagée", summary: "Synthèse" },
     noSessionBody1:
       "Pour protéger votre vie privée, cette salle s'ouvre sur l'appareil sur lequel vous l'avez créée ou rejointe.",
-    noSessionBody2:
-      "Sur un nouvel appareil, utilisez votre code d'invitation pour rejoindre à nouveau.",
+    noSessionBody2: "Si vous participez déjà à cette conversation, connectez-vous avec l'e-mail auquel vous l'avez enregistrée. Si vous êtes invité(e) et n'avez pas encore rejoint, utilisez le code.",
     noSessionButton: "Rejoindre avec un code",
     updatingBanner: "Mise à jour de la salle… rafraîchissez dans un instant.",
     header: {
@@ -439,7 +438,7 @@ export const fr: BridgeMessages = {
     sending: "Envoi…",
     invalidEmail: "Veuillez saisir une adresse e-mail valide.",
     checkEmailTitle: "Consultez vos e-mails",
-    checkEmailBody: "Si {email} est une adresse valide, un lien de connexion arrive. Il fonctionne une fois et expire dans 15 minutes.",
+    checkEmailBody: "Si {email} est une adresse valide, un lien de connexion arrive. Il fonctionne une fois et expire dans 24 heures. Vous resterez connecté(e) sur cet appareil : vous pouvez fermer Bridge et revenir plusieurs jours plus tard.",
     devLinkNote: "L'envoi d'e-mails n'est pas encore configuré sur cet ordinateur, voici donc le lien directement :",
     useDifferentEmail: "Utiliser une autre adresse",
     verifyTitle: "Terminer la connexion",
@@ -449,7 +448,7 @@ export const fr: BridgeMessages = {
     verifyFailed: "Ce lien a expiré ou a déjà été utilisé. Demandez-en un nouveau.",
     emailSubject: "Votre lien de connexion Bridge",
     emailHeading: "Se connecter à Bridge",
-    emailBody: "Appuyez sur le bouton pour vous connecter. Le lien fonctionne une fois et expire dans 15 minutes.",
+    emailBody: "Appuyez sur le bouton pour vous connecter. Le lien fonctionne une fois et expire dans 24 heures.",
     emailButton: "Se connecter",
     emailFooter: "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.",
     roomsTitle: "Mes salles",
@@ -463,6 +462,15 @@ export const fr: BridgeMessages = {
     saveRoomBody: "Connectez-vous avec votre e-mail pour revenir à cette salle depuis n'importe quel appareil.",
     saveRoomButton: "Enregistrer sur mon e-mail",
     roomSaved: "Enregistrée pour {email}",
+    continueCta: "Continuer ma conversation",
+    alreadyIn: "Vous participez déjà à cette conversation ? N'utilisez pas le code à nouveau. Connectez-vous pour retrouver votre côté.",
+    returnButton: "Revenir de mon côté",
+    joinAs: "{names} participe déjà à cette conversation. Le code est destiné à la personne invitée.",
+    nameTaken: "Une personne nommée {name} participe déjà à cette conversation. Si c'est vous, choisissez « Revenir de mon côté ». Sinon, ajoutez une lettre ou votre nom de famille.",
+    codeForThem: "Ce code est réservé à la personne que vous invitez. Pour revenir vous-même, ouvrez « Mes salles » sur cet appareil ou connectez-vous avec votre e-mail.",
+    deviceNote: "Ces salles sont enregistrées uniquement sur cet appareil. Connectez-vous avec votre e-mail pour les ouvrir partout et ne jamais les perdre.",
+    forget: "Retirer de cet appareil",
+    forgetConfirm: "Si cette salle n'est pas enregistrée sur votre e-mail, vous ne pourrez plus y revenir. La retirer de cet appareil ?",
   },
   reminders: {
     turnSubject: "Bridge attend votre réponse",

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { MailCheck } from "lucide-react";
+import { useAccount } from "@/components/account/useAccount";
 import { ConsentLine } from "@/components/legal/LegalLinks";
 import { AppTopBar } from "@/components/AppTopBar";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
@@ -20,9 +22,13 @@ export default function SignInPage() {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [devLink, setDevLink] = useState<string | undefined>();
 
+  const router = useRouter();
+  const { email: signedInAs } = useAccount();
   useEffect(() => {
-    setNext(new URLSearchParams(window.location.search).get("next") ?? undefined);
-  }, []);
+    const n = new URLSearchParams(window.location.search).get("next") ?? undefined;
+    setNext(n);
+    if (signedInAs) router.replace(n && /^\/(?!\/)/.test(n) ? n : "/rooms");
+  }, [signedInAs, router]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
