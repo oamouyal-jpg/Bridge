@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal/LegalPage";
-import { HELPLINE_URL, SUPPORT_EMAIL } from "@/lib/site";
+import { HELPLINE_URL, OPERATOR_NAME, SUPPORT_EMAIL } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Terms" };
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of use" updated="22 December 2026">
+    <LegalPage title="Terms of use" updated="23 December 2026">
       <p>
-        By using Bridge at bridgetalk.online you agree to these terms. Questions:{" "}
+        By using Bridge at bridgetalk.online you agree to these terms with {OPERATOR_NAME}, who runs Bridge. Questions:{" "}
         <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
       </p>
 

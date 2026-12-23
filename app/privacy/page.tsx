@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal/LegalPage";
-import { SUPPORT_EMAIL } from "@/lib/site";
+import { OPERATOR_NAME, SUPPORT_EMAIL } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Privacy" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy" updated="22 December 2026">
+    <LegalPage title="Privacy" updated="23 December 2026">
       <p>
         People tell Bridge difficult, personal things. This page says plainly what is stored, who can see it, and how to
-        delete it. Bridge is run by the operator of bridgetalk.online. Questions:{" "}
+        delete it. Bridge is run by {OPERATOR_NAME}. Questions:{" "}
         <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
       </p>
 
