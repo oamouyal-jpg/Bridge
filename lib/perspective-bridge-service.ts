@@ -1,12 +1,7 @@
 import { completeJson, isAiConfigured } from "./ai";
 import { localeSystemInstruction } from "./i18n/server-locale";
 import type { Locale } from "./i18n/types";
-import type {
-  ConflictMap,
-  MessageAnalysis,
-  ParticipantProfile,
-  SharedMediatedMessage,
-} from "./types";
+import type { SharedMediatedMessage } from "./types";
 
 /**
  * Reader-side perspective-bridging output. Intentionally small: we do NOT want
@@ -33,7 +28,8 @@ Rules:
 - Do not attack or moralize about either party.
 - Do not write a reply for the reader. You are not composing their response.
 - Do not mention this app, mediation, or the AI.
-- Keep it brief, warm, emotionally precise, and grounded in the sender's profile and the shared conflict map.
+- Keep it brief, warm, emotionally precise, and grounded only in the shared conversation below.
+- You know nothing about the sender beyond that conversation. Never suggest that they told you something.
 
 Return JSON:
 {
@@ -44,14 +40,13 @@ Return JSON:
 
 export async function generatePerspectiveBridge(input: {
   message: SharedMediatedMessage;
-  senderProfile: ParticipantProfile;
   senderDisplayName: string;
-  map: ConflictMap;
+  sharedThread: string;
   /** The reader's display name, for framing only. */
   readerDisplayName: string;
   locale?: Locale;
 }): Promise<PerspectiveBridge> {
-  const { message, senderProfile, senderDisplayName, readerDisplayName, map } = input;
+  const { message, senderDisplayName, readerDisplayName } = input;
 
   if (!isAiConfigured()) {
     return {
@@ -61,38 +56,16 @@ export async function generatePerspectiveBridge(input: {
     };
   }
 
-  const analysisBlock = message.analysis
-    ? `\n\nMediator's private signal on this specific message (not shown to anyone else):\n${JSON.stringify(
-        {
-          feelings: message.analysis.feelings,
-          needs: message.analysis.needs,
-          fears: message.analysis.fears,
-          intent: message.analysis.intent,
-          intensity: message.analysis.intensity,
-        } satisfies MessageAnalysis,
-        null,
-        2
-      )}`
-    : "";
-
   const user = `Reader: ${readerDisplayName}
 Sender: ${senderDisplayName}
 
 The sender's mediated message (what the reader just saw):
 """
 ${message.mediatedContent}
-"""${analysisBlock}
+"""
 
-Sender profile (private to the app, use only to ground your inference — never quote it back literally):
-${JSON.stringify(senderProfile, null, 2)}
-
-Shared conflict map summary:
-${map.summary}
-
-Shared surface issue: ${map.surfaceIssue}
-Shared underlying issue: ${map.underlyingIssue}
-Sender's view in the map: ${map.participantAView || "(not specified)"}
-Other view in the map: ${map.participantBView || "(not specified)"}`;
+Shared conversation so far:
+${input.sharedThread}`;
 
   const system = input.locale ? `${SYSTEM}${localeSystemInstruction(input.locale)}` : SYSTEM;
   const raw = await completeJson<{

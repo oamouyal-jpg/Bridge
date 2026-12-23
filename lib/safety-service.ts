@@ -63,21 +63,6 @@ export function noteSafety(agg: RoomAggregate, participantId: string, s: SafetyS
   agg.safetyByParticipant[participantId] = { at: new Date().toISOString() };
   // Disclosed after the private chat: scrub what was already derived from it.
   if (agg.profiles.has(participantId)) agg.profiles.set(participantId, neutralProfile(participantId));
-  if (agg.conflictMap) {
-    agg.conflictMap = {
-      ...agg.conflictMap,
-      surfaceIssue: "Everyday communication.",
-      underlyingIssue: "",
-      participantAView: "",
-      participantBView: "",
-      sharedNeeds: ["calm", "respect"],
-      opposingNeeds: [],
-      escalationRisks: [],
-      mediationGoals: ["keep the pace slow"],
-      recommendedTone: "gentle",
-      summary: "",
-    };
-  }
   return true;
 }
 

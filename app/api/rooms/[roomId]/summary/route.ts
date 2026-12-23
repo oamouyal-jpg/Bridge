@@ -17,14 +17,8 @@ export async function POST(
     const auth = requireParticipant(request, agg);
     if (!auth.ok) return auth.response;
 
-    const map = agg.conflictMap;
-    if (!map) {
-      return NextResponse.json({ error: "Conflict map not available." }, { status: 400 });
-    }
-
     const locale = await getRequestLocale();
     const debrief = await generateSessionDebrief({
-      map,
       shared: agg.sharedMessages,
       participantCount: agg.participants.size,
       names: Object.fromEntries(

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sharedThreadText } from "@/lib/shared-context";
 import { isAuthorizedParticipant } from "@/lib/participant-auth";
 import { getRequestLocale } from "@/lib/i18n/server-locale";
 import { generatePerspectiveBridge } from "@/lib/perspective-bridge-service";
@@ -41,23 +42,15 @@ export async function POST(
       );
     }
 
-    const senderProfile = agg.profiles.get(msg.sourceParticipantId);
     const sender = agg.participants.get(msg.sourceParticipantId);
-    const map = agg.conflictMap;
-    if (!senderProfile || !sender || !map) {
-      return NextResponse.json(
-        { error: "Context not ready — sender profile or conflict map missing." },
-        { status: 400 }
-      );
-    }
+    if (!sender) return NextResponse.json({ error: "Message not found." }, { status: 404 });
 
     const locale = await getRequestLocale();
     const perspective = await generatePerspectiveBridge({
       message: msg,
-      senderProfile,
       senderDisplayName: sender.displayName,
       readerDisplayName: reader.displayName,
-      map,
+      sharedThread: sharedThreadText(agg),
       locale,
     });
 

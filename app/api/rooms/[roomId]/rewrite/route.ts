@@ -28,8 +28,7 @@ export async function POST(
     }
 
     const profile = agg.profiles.get(participantId);
-    const map = agg.conflictMap;
-    if (!profile || !map) {
+    if (!profile) {
       return NextResponse.json({ error: "Not ready." }, { status: 400 });
     }
 
@@ -38,7 +37,6 @@ export async function POST(
       text: draft,
       kind,
       profile,
-      map,
       groupRoom: isGroupMediationRoom(agg),
       locale,
     });

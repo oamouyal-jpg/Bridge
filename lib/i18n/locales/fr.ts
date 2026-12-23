@@ -20,7 +20,7 @@ export const fr: BridgeMessages = {
     askQuestion: "Quel moment t'a fait le plus mal ?",
     askAnswer: "Je lui racontais ma journée et il a pris son téléphone. Je me suis sentie seule.",
     softenTitle: "Le même ressenti, avec des mots qu'il peut entendre",
-    softenLabel: "Ce que Daniel reçoit",
+    softenLabel: "Ce que Maya choisit d'envoyer",
     softenText: "Tu me manques. Quand je parle et que tu prends ton téléphone, je me sens seule.",
     hearTitle: "Ils s'entendent enfin",
     hearDaniel: "Je ne savais pas. Je me tais parce que j'ai peur de dire ce qu'il ne faut pas.",
@@ -87,13 +87,13 @@ export const fr: BridgeMessages = {
     flowTitle: "Comment fonctionne vraiment une conversation Bridge",
     f1a: "Chaque côté parle d'abord seul·e à l'IA",
     f1b:
-      "— Bridge entend ce que vous voulez vraiment dire, l'histoire, et comment l'autre a l'habitude d'écouter. Cet accueil privé n'est jamais partagé.",
+      "— Bridge entend ce que vous voulez vraiment dire, et l'histoire. Cette conversation privée n'est jamais partagée.",
     f2a: "Vous écrivez ce que vous voulez dire — brut",
     f2b:
       "— en privé, avec vos propres mots. L'IA le reformule pour l'autre pour qu'il atterrisse comme vous l'entendiez.",
     f3a: "Seul le message médié est partagé",
     f3b:
-      "— pas de brouillon d'origine, pas d'escalade. Chaque côté reçoit la version retravaillée, adaptée à sa manière d'écouter.",
+      "— pas de brouillon d'origine, pas d'escalade. Chacun reçoit seulement ce que l'autre a choisi d'envoyer, avec des mots plus calmes.",
     ctaFlow: "Ouvrir votre salle",
     spaceTitle: "Ce que l'espace donne à vivre",
     space1: "Titre de salle & code d'invitation — vous et l'autre (ou les autres)",

@@ -1,6 +1,5 @@
 import { isAuthorizedParticipant } from "@/lib/participant-auth";
 import { NextResponse } from "next/server";
-import { buildConflictMap } from "@/lib/conflict-map-service";
 import { getRequestLocale } from "@/lib/i18n/server-locale";
 import { respondIntake } from "@/lib/intake-service";
 import { extractParticipantProfile } from "@/lib/profile-service";
@@ -56,7 +55,6 @@ export async function POST(
             Boolean(agg.participants.get(id)?.intakeCompleted) && agg.profiles.has(id)
         );
       if (allDone) {
-        await buildConflictMap(agg);
         bumpRoomStatus(agg, "ready_for_mediation");
       }
     }

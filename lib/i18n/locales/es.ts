@@ -20,7 +20,7 @@ export const es: BridgeMessages = {
     askQuestion: "¿Cuál fue el momento que más te dolió?",
     askAnswer: "Le contaba mi día y él tomó el teléfono. Me sentí sola.",
     softenTitle: "El mismo sentimiento, en palabras que él puede oír",
-    softenLabel: "Lo que recibe Daniel",
+    softenLabel: "Lo que Maya decide enviar",
     softenText: "Te extraño. Cuando te hablo y tomas el teléfono, me siento sola.",
     hearTitle: "Por fin se escuchan",
     hearDaniel: "No lo sabía. Me quedo callado porque me da miedo decir algo mal.",

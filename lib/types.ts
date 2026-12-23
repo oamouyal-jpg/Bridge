@@ -97,6 +97,8 @@ export type ResolutionGenerationType =
   | "prepare_meeting";
 
 export type ResolutionGeneration = {
+  /** Who asked for it. Only they see it. */
+  participantId?: string;
   type: ResolutionGenerationType;
   title: string;
   steps: string[];
@@ -254,20 +256,6 @@ export type ParticipantProfile = {
     | "unknown";
   opennessToRepair: number;
   readinessForMediation: number;
-  summary: string;
-};
-
-export type ConflictMap = {
-  roomId: string;
-  surfaceIssue: string;
-  underlyingIssue: string;
-  participantAView: string;
-  participantBView: string;
-  sharedNeeds: string[];
-  opposingNeeds: string[];
-  escalationRisks: string[];
-  mediationGoals: string[];
-  recommendedTone: "gentle" | "direct" | "structured";
   summary: string;
 };
 

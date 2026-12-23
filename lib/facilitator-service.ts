@@ -2,6 +2,7 @@ import { nanoid } from "nanoid";
 import { completeJson, guideModelName, isAiConfigured } from "./ai";
 import { localeSystemInstruction } from "./i18n/server-locale";
 import type { Locale } from "./i18n/types";
+import { sharedThreadText } from "./shared-context";
 import type { RoomAggregate } from "./store";
 import type { FacilitatorMove, FacilitatorTurn } from "./types";
 
@@ -19,7 +20,7 @@ import type { FacilitatorMove, FacilitatorTurn } from "./types";
 const FACILITATOR_SYSTEM = `You are Bridge, the guide of a live conversation between people in conflict (a couple, family members, friends or coworkers). Each person writes to the others through you; their messages are already reworded to remove heat. Your job is different: after each message you take ONE short turn that moves them toward what is actually true and toward understanding each other.
 
 Choose the single most useful move:
-- "open": at the very start. Name the topic in neutral words (not anyone's version of it) and ask one person to begin with one specific recent moment.
+- "open": at the very start. Ask one person, by name, to begin with one specific recent moment.
 - "reflect": say back the heart of what the last speaker meant (the feeling and the need under it), then ask the other person a specific question about it, e.g. whether there is a part of it they can see.
 - "clarify_facts": when accounts conflict, or a claim is vague or sweeping ("always", "never", "you don't care"), separate what happened from what it meant. Ask for the concrete event: when, what was said or done. Then ask the other person which part matches their memory and which doesn't.
 - "check_understanding": before someone fires back, ask them to say in their own words what they just heard.
@@ -36,7 +37,7 @@ Getting to the truth:
 - If a message denies something the other directly experienced, rewrites what happened, guilt-trips, threatens, or dismisses ("you're too sensitive"), calmly name its effect on the conversation and ask the sender to stay with the other person's experience first. Describe the behaviour, never label the person.
 - Notice what has not been answered and bring it back.
 
-Privacy: you are given each person's private intake summary. Use it only to decide what to ask. Never quote it, reveal it, or hint that someone told you something privately.
+You know only what is in the shared conversation below. Everyone also had a private chat that you have not seen: never guess at it, mention it or imply that someone told you something. When the conversation has not started, the room title is all you know about the topic. Never quote it or say "the topic is"; just greet both in a few warm words and ask one named person about one recent moment, e.g. "Hi both. Dan, can you tell us about one moment this past week that has stayed with you, and what happened?"
 
 Ask questions that can actually be answered and that move things forward. A good question points at something concrete from the conversation and asks for a specific answer:
 - GOOD: "Daniel, Rachel says she puts a lot into the relationship and you don't notice. Can you name one thing she did this week that you did notice, even if you didn't say so?"
@@ -92,20 +93,6 @@ function buildContext(agg: RoomAggregate, afterMessageId?: string): { user: stri
   const name = (id: string) => agg.participants.get(id)?.displayName ?? "Someone";
   const idByName = new Map(people.map((p) => [p.displayName.trim().toLowerCase(), p.id]));
 
-  const map = agg.conflictMap;
-  const profiles = people.map((p) => {
-    const pr = agg.profiles.get(p.id);
-    if (!pr) return `${p.displayName}: (no private intake)`;
-    return [
-      `${p.displayName} (private — never reveal):`,
-      `  complaint: ${pr.presentingComplaint}`,
-      `  feeling: ${pr.emotionalState.primary}${pr.emotionalState.secondary ? `, ${pr.emotionalState.secondary}` : ""} (intensity ${pr.emotionalState.intensity}/10)`,
-      `  needs: ${pr.coreNeeds.join("; ")}`,
-      `  fears: ${pr.dominantFears.join("; ")}`,
-      `  conflict style: ${pr.conflictStyle}`,
-    ].join("\n");
-  });
-
   // Interleave participant messages and Bridge's previous turns, oldest first.
   const items = [
     ...agg.sharedMessages.map((m) => ({ at: m.createdAt, line: `${name(m.sourceParticipantId)}: ${m.mediatedContent}` })),
@@ -119,30 +106,16 @@ function buildContext(agg: RoomAggregate, afterMessageId?: string): { user: stri
 
   const latest = afterMessageId ? agg.sharedMessages.find((m) => m.id === afterMessageId) : undefined;
 
-  const atRisk = people.filter((p) => agg.safetyByParticipant?.[p.id]).map((p) => p.displayName);
-  const caution = atRisk.length
-    ? `CONFIDENTIAL SAFETY NOTE. ${atRisk.join(" and ")} may not be safe in this relationship. Never reveal, mention or hint at this, not in the message and not in any hint. Do not ask ${atRisk.join(" or ")} to own a part of it, justify themselves, give details of being hurt or afraid, see the other side, or compromise. Do not use "invite_accountability", "name_pattern", "move_to_request" or "agreement". Keep to low-stakes, practical questions and an easy way to pause.`
+  // Set when someone may be unsafe. The model isn't told who or why, so it can't give it away.
+  const careful = people.some((p) => agg.safetyByParticipant?.[p.id])
+    ? `RULES FOR THIS ROOM (never mention them). Do not ask anyone to own a part of it, justify themselves, relive a painful moment, see the other side, or compromise. Do not use "invite_accountability", "name_pattern", "move_to_request", "agreement" or "safety". Keep to low-stakes, practical questions, and make it easy to pause.`
     : "";
 
   const user = [
-    caution,
+    careful,
     `People: ${people.map((p) => p.displayName).join(", ")} (room type: ${agg.room.category}).`,
     "",
-    map
-      ? [
-          "Conflict map (from both private intakes):",
-          `  surface issue: ${map.surfaceIssue}`,
-          `  underlying issue: ${map.underlyingIssue}`,
-          `  ${people[0]?.displayName ?? "A"}'s view: ${map.participantAView}`,
-          `  ${people[1]?.displayName ?? "B"}'s view: ${map.participantBView}`,
-          `  shared needs: ${map.sharedNeeds.join("; ")}`,
-          `  opposing needs: ${map.opposingNeeds.join("; ")}`,
-          `  escalation risks: ${map.escalationRisks.join("; ")}`,
-        ].join("\n")
-      : "",
-    "",
-    "Private intake summaries:",
-    profiles.join("\n"),
+    `Room title, written by the person who opened it: "${agg.room.title}".`,
     "",
     items.length ? `Conversation so far:\n${items.map((i) => `- ${i.line}`).join("\n")}` : "The conversation has not started yet.",
     "",
@@ -172,6 +145,35 @@ function fallbackTurn(agg: RoomAggregate, afterMessageId?: string): Omit<Facilit
         addressedTo: nextId,
         text: `${next ?? "Let's begin"}, can you start with one specific recent moment where this came up, and what happened?`,
       };
+}
+
+const OWN_HINT_SYSTEM = `You are Bridge, privately helping one person answer a question in a guided conversation. Only this person sees what you write.
+
+You get the shared conversation, the question they were just asked, and notes from their own private chat with you. If something from their notes would help the others understand them and has not been said yet, gently remind them of it and leave the choice to them, e.g. "You told me it was the silence that hurt most. If you feel ready, this could be a good moment to say so." Otherwise give one concrete tip for answering well.
+
+One or two short sentences, plain warm words, addressed to "you". Never guess what the others think or feel, and never push.
+Return JSON: { "hint": "..." }`;
+
+/** A hint for one person, written from that person's own private side only. */
+async function ownHint(agg: RoomAggregate, participantId: string, question: string, locale?: Locale): Promise<string | undefined> {
+  const profile = agg.profiles.get(participantId);
+  // Never nudge someone who may be unsafe to disclose more.
+  if (!profile || agg.safetyByParticipant?.[participantId]) return undefined;
+  try {
+    const res = await completeJson<{ hint?: string }>(
+      locale ? `${OWN_HINT_SYSTEM}${localeSystemInstruction(locale)}` : OWN_HINT_SYSTEM,
+      [
+        `Person: ${agg.participants.get(participantId)?.displayName ?? "you"}`,
+        `Shared conversation:\n${sharedThreadText(agg)}`,
+        `Question they were asked: ${question}`,
+        `Their own private notes: ${profile.summary}\nWhat hurts: ${profile.presentingComplaint}\nWhat they need: ${profile.coreNeeds.join("; ")}`,
+      ].join("\n\n")
+    );
+    return String(res.hint ?? "").trim().slice(0, 400) || undefined;
+  } catch (err) {
+    console.error("[bridge] private hint failed", err);
+    return undefined;
+  }
 }
 
 /** Generate Bridge's next turn and append it to the room. Returns the new turn. */
@@ -211,10 +213,15 @@ export async function addFacilitatorTurn(
         const hint = String(h ?? "").trim();
         if (id && hint) hints[id] = hint.slice(0, 400);
       }
+      const askedId = lookup(res.addressedTo);
+      if (askedId) {
+        const own = await ownHint(agg, askedId, text, opts.locale);
+        if (own) hints[askedId] = own;
+      }
       turn = {
         afterMessageId: opts.afterMessageId,
         move: MOVES.includes(res.move as FacilitatorMove) ? (res.move as FacilitatorMove) : "reflect",
-        addressedTo: lookup(res.addressedTo),
+        addressedTo: askedId,
         text: text.slice(0, 800),
         privateHints: Object.keys(hints).length ? hints : undefined,
       };

@@ -15,8 +15,6 @@ function erasePrivateSide(agg: RoomAggregate, participantId: string) {
   agg.insightsByParticipant.delete(participantId);
   agg.profiles.delete(participantId);
   agg.privateRawMessages = agg.privateRawMessages.filter((m) => m.participantId !== participantId);
-  // Derived from everyone's private answers.
-  agg.conflictMap = undefined;
   for (const t of agg.facilitatorTurns ?? []) if (t.privateHints) delete t.privateHints[participantId];
   for (const rec of [agg.feedbackByParticipant, agg.safetyByParticipant, agg.remindersSent]) {
     if (rec) delete rec[participantId];

@@ -1,11 +1,11 @@
 import { isAuthorizedParticipant } from "@/lib/participant-auth";
 import { NextResponse } from "next/server";
+import { sharedThreadText } from "@/lib/shared-context";
 import { generateAdvancedInsightReport } from "@/lib/advanced-insight-report-service";
 import { isFreeMode } from "@/lib/free-mode";
 import { getRequestLocale } from "@/lib/i18n/server-locale";
 import { getAggregate, resolveRoomIdFromCode } from "@/lib/room-service";
 import { saveRoomAggregate } from "@/lib/store";
-import type { ParticipantProfile } from "@/lib/types";
 
 export async function POST(
   request: Request,
@@ -31,18 +31,10 @@ export async function POST(
       );
     }
 
-    const profiles = agg.room.participantIds
-      .map((pid) => agg.profiles.get(pid))
-      .filter((p): p is ParticipantProfile => Boolean(p));
-    if (profiles.length < 2 || !agg.conflictMap) {
-      return NextResponse.json({ error: "Profiles or conflict map not ready." }, { status: 400 });
-    }
-
     const locale = await getRequestLocale();
     const report = await generateAdvancedInsightReport({
-      sharedMessages: agg.sharedMessages,
-      profiles,
-      map: agg.conflictMap,
+      sharedThread: sharedThreadText(agg),
+      participantCount: agg.participants.size,
       locale,
     });
 

@@ -29,10 +29,12 @@ export function projectRoomForParticipant(aggregate: RoomAggregate, participantI
     myIntake: aggregate.intakeMessages.get(participantId) ?? [],
     myInsights: aggregate.insightsByParticipant.get(participantId) ?? [],
     myProfile: aggregate.profiles.get(participantId),
-    conflictSummary: aggregate.conflictMap?.summary,
     // Ratings are private: each reader only gets their own back.
-    sharedMessages: aggregate.sharedMessages.map(({ ratings, ...m }) => ({
+    // What Bridge read into the raw draft (feelings, fears, intent) goes back
+    // to the sender only; everyone else gets just the message they were sent.
+    sharedMessages: aggregate.sharedMessages.map(({ ratings, analysis, detectedIntent, escalationRisk, ...m }) => ({
       ...m,
+      ...(m.sourceParticipantId === participantId ? { analysis, detectedIntent, escalationRisk } : {}),
       myRating: ratings?.[participantId],
     })),
     // Bridge's turns: everyone sees the question, each person only their own hint.
@@ -55,9 +57,9 @@ export function projectRoomForParticipant(aggregate: RoomAggregate, participantI
     freeMessageLimit: FREE_SHARED_MESSAGE_LIMIT,
     messageCap: cap,
     messagesRemaining: messagesRemaining(aggregate),
-    resolutionOutputs: aggregate.resolutionOutputs,
+    // Asking for, say, a "closure conversation" is itself private.
+    resolutionOutputs: aggregate.resolutionOutputs.filter((r) => r.participantId === participantId),
     latestInsightReport: aggregate.latestInsightReport,
-    latestPrepare: aggregate.latestPrepare,
     /**
      * Exposed so the `MonetizationPanel` can hide credit counters, upsell CTAs,
      * and the "messages remaining" warning. Driven by the `BRIDGE_FREE_MODE`

@@ -1,11 +1,12 @@
 import { isAuthorizedParticipant } from "@/lib/participant-auth";
 import { NextResponse } from "next/server";
+import { sharedThreadText } from "@/lib/shared-context";
 import { isFreeMode } from "@/lib/free-mode";
 import { getRequestLocale } from "@/lib/i18n/server-locale";
 import { generatePrepareConversation } from "@/lib/prepare-conversation-service";
 import { getAggregate, resolveRoomIdFromCode } from "@/lib/room-service";
 import { saveRoomAggregate } from "@/lib/store";
-import type { ParticipantProfile, PrepareConversationKind } from "@/lib/types";
+import type { PrepareConversationKind } from "@/lib/types";
 
 const KINDS: PrepareConversationKind[] = ["in_person", "phone", "final_message"];
 
@@ -40,26 +41,21 @@ export async function POST(
       );
     }
 
-    const profiles = agg.room.participantIds
-      .map((pid) => agg.profiles.get(pid))
-      .filter((p): p is ParticipantProfile => Boolean(p));
-    if (profiles.length < 2 || !agg.conflictMap) {
-      return NextResponse.json({ error: "Profiles or conflict map not ready." }, { status: 400 });
-    }
+    const profile = agg.profiles.get(participantId);
+    if (!profile) return NextResponse.json({ error: "Finish your private chat first." }, { status: 400 });
 
     const locale = await getRequestLocale();
     const result = await generatePrepareConversation({
       kind,
-      sharedMessages: agg.sharedMessages,
-      profiles,
-      map: agg.conflictMap,
+      sharedThread: sharedThreadText(agg),
+      participantCount: agg.participants.size,
+      me: { name: agg.participants.get(participantId)!.displayName, profile },
       locale,
     });
 
     if (!freeMode) {
       agg.credits!.prepareConversation -= 1;
     }
-    agg.latestPrepare = result;
     saveRoomAggregate(agg);
 
     return NextResponse.json({ prepare: result });

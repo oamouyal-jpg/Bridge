@@ -3,11 +3,9 @@ import { groupPrepareResolutionUserAppend } from "./group-mediation";
 import { localeSystemInstruction } from "./i18n/server-locale";
 import type { Locale } from "./i18n/types";
 import type {
-  ConflictMap,
   ParticipantProfile,
   ResolutionGeneration,
   ResolutionGenerationType,
-  SharedMediatedMessage,
 } from "./types";
 
 const SYSTEM = `You help people turn mediated conversations into practical next steps.
@@ -20,27 +18,27 @@ Return JSON only:
   "guidance": ["brief bullet guidance"]
 }
 
+You are helping one person, named below; only they see this. You know the others only from the shared conversation.
 No therapy diagnosis. No legal advice. Neutral, humane tone.`;
 
 export async function generateResolution(input: {
   type: ResolutionGenerationType;
-  sharedMessages: SharedMediatedMessage[];
-  profiles: ParticipantProfile[];
-  map: ConflictMap;
+  sharedThread: string;
+  participantCount: number;
+  /** The person asking. Only they see the result. */
+  me: { name: string; profile: ParticipantProfile };
   locale?: Locale;
 }): Promise<ResolutionGeneration> {
-  const thread = input.sharedMessages.map((m) => m.mediatedContent).join("\n---\n");
-  const groupTail = groupPrepareResolutionUserAppend(input.profiles.length);
+  const groupTail = groupPrepareResolutionUserAppend(input.participantCount);
   const user = `Type: ${input.type}
 
-Conflict map:
-${JSON.stringify(input.map, null, 2)}
+For: ${input.me.name}
 
-Profiles:
-${input.profiles.map((p) => JSON.stringify(p, null, 2)).join("\n\n")}
+Their own private background:
+${JSON.stringify(input.me.profile, null, 2)}
 
-Mediated thread:
-${thread}${groupTail}`;
+Shared conversation:
+${input.sharedThread}${groupTail}`;
 
   if (!isAiConfigured()) {
     return {

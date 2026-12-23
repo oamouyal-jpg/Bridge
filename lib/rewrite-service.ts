@@ -2,19 +2,19 @@ import { completeJson, isAiConfigured } from "./ai";
 import { GROUP_REWRITE_USER_APPEND } from "./group-mediation";
 import { localeSystemInstruction } from "./i18n/server-locale";
 import type { Locale } from "./i18n/types";
-import type { ParticipantProfile, ConflictMap } from "./types";
+import type { ParticipantProfile } from "./types";
 
 export type RewriteKind = "clearer" | "gentler" | "deeper";
 
 const BASE = `You help a participant revise a PRIVATE draft before mediation.
 Return JSON: { "draft": "..." }
-Keep emotional truth. Do not add new accusations. First person.`;
+Keep emotional truth. Do not add new accusations. First person.
+The profile is background from their own private chat. Never add a fact, feeling or event from it that the draft does not already mention.`;
 
 export async function rewriteDraft(input: {
   text: string;
   kind: RewriteKind;
   profile: ParticipantProfile;
-  map: ConflictMap;
   groupRoom?: boolean;
   locale?: Locale;
 }): Promise<string> {
@@ -40,7 +40,7 @@ export async function rewriteDraft(input: {
     input.profile,
     null,
     2
-  )}\n\nConflict map summary:\n${input.map.summary}`;
+  )}`;
 
   const system = input.locale ? `${BASE}${localeSystemInstruction(input.locale)}` : BASE;
   const res = await completeJson<{ draft?: string }>(system, user);

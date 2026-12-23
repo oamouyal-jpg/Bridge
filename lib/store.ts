@@ -1,6 +1,5 @@
 import type {
   AdvancedInsightReport,
-  ConflictMap,
   InsightCard,
   IntakeMessage,
   Participant,
@@ -27,7 +26,6 @@ export type RoomAggregate = {
   /** Assistant turns count per participant (for min/max question rules) */
   intakeAssistantTurns: Map<string, number>;
   profiles: Map<string, ParticipantProfile>;
-  conflictMap?: ConflictMap;
   privateRawMessages: PrivateRawMessage[];
   sharedMessages: SharedMediatedMessage[];
   insightsByParticipant: Map<string, InsightCard[]>;

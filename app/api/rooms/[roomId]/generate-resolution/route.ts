@@ -1,11 +1,12 @@
 import { isAuthorizedParticipant } from "@/lib/participant-auth";
 import { NextResponse } from "next/server";
+import { sharedThreadText } from "@/lib/shared-context";
 import { isFreeMode } from "@/lib/free-mode";
 import { getRequestLocale } from "@/lib/i18n/server-locale";
 import { generateResolution } from "@/lib/resolution-generator-service";
 import { getAggregate, resolveRoomIdFromCode } from "@/lib/room-service";
 import { saveRoomAggregate } from "@/lib/store";
-import type { ParticipantProfile, ResolutionGenerationType } from "@/lib/types";
+import type { ResolutionGenerationType } from "@/lib/types";
 
 const TYPES: ResolutionGenerationType[] = [
   "repair",
@@ -45,26 +46,22 @@ export async function POST(
       );
     }
 
-    const profiles = agg.room.participantIds
-      .map((pid) => agg.profiles.get(pid))
-      .filter((p): p is ParticipantProfile => Boolean(p));
-    if (profiles.length < 2 || !agg.conflictMap) {
-      return NextResponse.json({ error: "Profiles or conflict map not ready." }, { status: 400 });
-    }
+    const profile = agg.profiles.get(participantId);
+    if (!profile) return NextResponse.json({ error: "Finish your private chat first." }, { status: 400 });
 
     const locale = await getRequestLocale();
     const result = await generateResolution({
       type,
-      sharedMessages: agg.sharedMessages,
-      profiles,
-      map: agg.conflictMap,
+      sharedThread: sharedThreadText(agg),
+      participantCount: agg.participants.size,
+      me: { name: agg.participants.get(participantId)!.displayName, profile },
       locale,
     });
 
     if (!freeMode) {
       agg.credits!.resolution -= 1;
     }
-    agg.resolutionOutputs.push(result);
+    agg.resolutionOutputs.push({ ...result, participantId });
     saveRoomAggregate(agg);
 
     return NextResponse.json({ resolution: result });

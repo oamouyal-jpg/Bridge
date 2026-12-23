@@ -1,4 +1,5 @@
 import { isAuthorizedParticipant } from "@/lib/participant-auth";
+import { sharedThreadText } from "@/lib/shared-context";
 import { nanoid } from "nanoid";
 import { after, NextResponse } from "next/server";
 import { isGroupMediationRoom, rosterDisplayLines } from "@/lib/group-mediation";
@@ -103,10 +104,9 @@ export async function POST(
     const mode = body.translationMode ?? participant.translationMode;
 
     const profile = agg.profiles.get(participantId);
-    const map = agg.conflictMap;
-    if (!profile || !map) {
+    if (!profile) {
       return NextResponse.json(
-        { error: "Profile or conflict map missing. Complete intake first." },
+        { error: "Finish your private chat first." },
         { status: 400 }
       );
     }
@@ -136,8 +136,6 @@ export async function POST(
       ? undefined
       : mediatePrivateMessage({
           raw: content,
-          profile,
-          map,
           mode,
           room: groupRoom
             ? {
@@ -292,7 +290,7 @@ export async function POST(
             participantId,
             draft: content,
             profile,
-            map,
+            sharedThread: sharedThreadText(agg),
             groupRoom,
             locale,
           }),

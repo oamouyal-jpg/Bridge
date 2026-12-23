@@ -1,7 +1,7 @@
 import { completeJson, isAiConfigured } from "./ai";
 import { localeSystemInstruction } from "./i18n/server-locale";
 import type { Locale } from "./i18n/types";
-import type { AdvancedInsightReport, ConflictMap, ParticipantProfile, SharedMediatedMessage } from "./types";
+import type { AdvancedInsightReport } from "./types";
 
 function groupReportUserPrefix(profileCount: number): string {
   if (profileCount <= 2) return "";
@@ -20,23 +20,19 @@ Return JSON only:
   "summary": "short paragraph"
 }
 
+Everyone in the room can read this. Use only what was said in the shared conversation; never guess at hidden fears or feelings nobody expressed.
 No diagnosis. No calling anyone abusive or unstable. Describe dynamics and patterns only.`;
 
 export async function generateAdvancedInsightReport(input: {
-  sharedMessages: SharedMediatedMessage[];
-  profiles: ParticipantProfile[];
-  map: ConflictMap;
+  sharedThread: string;
+  participantCount: number;
   locale?: Locale;
 }): Promise<AdvancedInsightReport> {
-  const thread = input.sharedMessages.map((m) => m.mediatedContent).join("\n---\n");
-  const prefix = groupReportUserPrefix(input.profiles.length);
-  const user = `${prefix}Conflict map:\n${JSON.stringify(input.map, null, 2)}\n\nProfiles:\n${input.profiles
-    .map((p) => JSON.stringify(p, null, 2))
-    .join("\n")}\n\nThread:\n${thread}`;
+  const user = `${groupReportUserPrefix(input.participantCount)}Shared conversation:\n${input.sharedThread}`;
 
   if (!isAiConfigured()) {
     const dynamic =
-      input.profiles.length > 2
+      input.participantCount > 2
         ? "Several people appear to be navigating overlapping needs — watch for coalition pressure, triangulation, and who feels on the spot in the shared thread."
         : "Both sides appear to be protecting something important — closeness versus autonomy may be colliding.";
     return {

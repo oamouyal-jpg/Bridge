@@ -55,7 +55,6 @@ type RoomPayload = {
   others?: { id: string; displayName: string; intakeCompleted: boolean }[];
   myIntake?: IntakeMessage[];
   myInsights?: InsightCard[];
-  conflictSummary?: string;
   sharedMessages?: SharedMediatedMessage[];
   facilitatorTurns?: ClientFacilitatorTurn[];
   mySeatSaved?: boolean;
@@ -474,11 +473,6 @@ export default function RoomPage() {
                   ? t.room.readyForMediation.lineBothSides
                   : t.room.readyForMediation.lineEveryone}
               </p>
-              {data.conflictSummary && (
-                <p className="rounded-lg bg-bridge-sand/70 p-4 text-start leading-relaxed text-bridge-ink">
-                  {data.conflictSummary}
-                </p>
-              )}
               <Button
                 type="button"
                 size="lg"

@@ -20,7 +20,7 @@ export const en: BridgeMessages = {
     askQuestion: "What was the moment that hurt most?",
     askAnswer: "I was telling him about my day, and he picked up his phone. I felt alone.",
     softenTitle: "The same feeling, in words he can hear",
-    softenLabel: "What Daniel receives",
+    softenLabel: "What Maya chooses to send",
     softenText: "I miss you. When I'm talking and you pick up your phone, I feel alone.",
     hearTitle: "They finally hear each other",
     hearDaniel: "I didn't know that. I go quiet because I'm scared of saying the wrong thing.",
@@ -87,13 +87,13 @@ export const en: BridgeMessages = {
     flowTitle: "How a Bridge conversation actually works",
     f1a: "Each side talks to the AI alone first",
     f1b:
-      "— Bridge hears what you really mean, the history, and how the other person tends to listen. That private intake is never shared.",
+      "— Bridge hears what you really mean, and the history. That private chat is never shared.",
     f2a: "You write what you want to say — raw",
     f2b:
       "— privately, in your own words. The AI rewords it for the other person so it lands the way you intended.",
     f3a: "Only the mediated message is shared",
     f3b:
-      "— no original drafts, no escalation. Each side receives the reshaped version, tuned to how they each listen.",
+      "— no original drafts, no escalation. Each side receives only what the other chose to send, in calmer words.",
     ctaFlow: "Start your room",
     spaceTitle: "What the space feels like",
     space1: "Room title & invite code — you and the other side(s)",

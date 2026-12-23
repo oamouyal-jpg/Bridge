@@ -20,7 +20,7 @@ export const ja: BridgeMessages = {
     askQuestion: "いちばんつらかったのは、どの瞬間ですか？",
     askAnswer: "今日のことを話していたら、彼がスマホを手に取ったんです。ひとりぼっちに感じました。",
     softenTitle: "同じ気持ちを、相手に届く言葉で",
-    softenLabel: "ダニエルに届く内容",
+    softenLabel: "マヤが送ると決めた内容",
     softenText: "あなたが恋しい。話しているときにスマホを見られると、ひとりぼっちに感じるの。",
     hearTitle: "ようやく、お互いの声が届く",
     hearDaniel: "知らなかった。間違ったことを言うのが怖くて、黙ってしまうんだ。",

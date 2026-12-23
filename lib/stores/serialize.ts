@@ -1,6 +1,5 @@
 import type {
   AdvancedInsightReport,
-  ConflictMap,
   InsightCard,
   IntakeMessage,
   Participant,
@@ -31,7 +30,6 @@ export type SerializableAggregate = {
   intakeMessages: Array<[string, IntakeMessage[]]>;
   intakeAssistantTurns: Array<[string, number]>;
   profiles: Array<[string, ParticipantProfile]>;
-  conflictMap?: ConflictMap;
   privateRawMessages: PrivateRawMessage[];
   sharedMessages: SharedMediatedMessage[];
   insightsByParticipant: Array<[string, InsightCard[]]>;
@@ -57,7 +55,6 @@ export function toSerializable(agg: RoomAggregate): SerializableAggregate {
     intakeMessages: Array.from(agg.intakeMessages.entries()),
     intakeAssistantTurns: Array.from(agg.intakeAssistantTurns.entries()),
     profiles: Array.from(agg.profiles.entries()),
-    conflictMap: agg.conflictMap,
     privateRawMessages: agg.privateRawMessages,
     sharedMessages: agg.sharedMessages,
     insightsByParticipant: Array.from(agg.insightsByParticipant.entries()),
@@ -84,7 +81,6 @@ export function fromSerializable(data: SerializableAggregate): RoomAggregate {
     intakeMessages: new Map(data.intakeMessages ?? []),
     intakeAssistantTurns: new Map(data.intakeAssistantTurns ?? []),
     profiles: new Map(data.profiles ?? []),
-    conflictMap: data.conflictMap,
     privateRawMessages: data.privateRawMessages ?? [],
     sharedMessages: data.sharedMessages ?? [],
     insightsByParticipant: new Map(data.insightsByParticipant ?? []),

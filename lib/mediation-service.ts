@@ -3,7 +3,7 @@ import { GROUP_MEDIATION_SYSTEM_APPEND } from "./group-mediation";
 import { localeSystemInstruction } from "./i18n/server-locale";
 import { learnedGuidelinesBlock } from "./learning/lessons";
 import type { Locale } from "./i18n/types";
-import type { ConflictMap, MessageAnalysis, ParticipantProfile, RoomCategory, TranslationMode } from "./types";
+import type { MessageAnalysis, RoomCategory, TranslationMode } from "./types";
 
 export const MEDIATOR_SYSTEM_BASE = `You are an AI mediator designed to reduce defensiveness and increase mutual understanding between people in conflict.
 You do not take sides and you do not determine who is right. You are not a judge, arbiter, or therapist.
@@ -12,8 +12,6 @@ Prioritize emotional clarity over factual argument. Preserve meaning while softe
 
 You will receive:
 - a participant's raw private message
-- that participant's profile
-- the room conflict map
 - the participant's selected translation mode
 
 Your task is to translate the raw message into a shared message that:
@@ -33,7 +31,7 @@ Style rules for the mediated message:
 
 Never include assumptions about the other person's motives unless explicitly framed as the sender's own perception.
 Prefer first-person language.
-Do not expose hidden profile fields directly.
+Never add a fact, feeling or event that is not in the raw message.
 Do not mention analysis or labels in the mediated message itself.
 
 Modes:
@@ -76,8 +74,6 @@ export type MediationGroupRoomContext = {
 
 export async function mediatePrivateMessage(input: {
   raw: string;
-  profile: ParticipantProfile;
-  map: ConflictMap;
   mode: TranslationMode;
   room?: MediationGroupRoomContext;
   locale?: Locale;
@@ -114,12 +110,6 @@ export async function mediatePrivateMessage(input: {
 
   const userParts = [
     `Translation mode: ${input.mode}`,
-    "",
-    "Conflict map summary:",
-    input.map.summary,
-    "",
-    "Participant profile:",
-    JSON.stringify(input.profile, null, 2),
     "",
     "Raw private message:",
     raw,

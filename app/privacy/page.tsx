@@ -16,11 +16,12 @@ export default function PrivacyPage() {
       <h2>What the other person sees</h2>
       <ul>
         <li>Your display name, and the messages you choose to send in the shared conversation.</li>
-        <li>Questions and summaries Bridge writes for everyone, which are shaped by the conversation and by the private chats.</li>
+        <li>Questions and summaries Bridge writes for everyone, which are based only on the shared conversation.</li>
         <li>
-          They are not shown your private chat, your original drafts, your ratings or your email address. Bridge is
-          instructed not to reveal what you said privately, but it is an AI and can make mistakes. If something would put
-          you in danger if it came out, please don&apos;t write it here.
+          They are not shown your private chat, your original drafts, your ratings or your email address. When the AI writes
+          something for them, it is not given your private chat either. It may privately remind you of something you told
+          it, and only you see that. Still, no system is perfect: if something would put you in danger if it came out,
+          please don&apos;t write it here.
         </li>
       </ul>
 

@@ -20,7 +20,7 @@ export const zh: BridgeMessages = {
     askQuestion: "哪一刻最让你难过？",
     askAnswer: "我在跟他讲我的一天，他却拿起了手机。我觉得很孤单。",
     softenTitle: "同样的感受，换成他听得进去的话",
-    softenLabel: "丹尼尔收到的内容",
+    softenLabel: "玛雅选择发送的内容",
     softenText: "我很想你。我说话时你拿起手机，我会觉得孤单。",
     hearTitle: "他们终于听懂了彼此",
     hearDaniel: "我不知道你是这样想的。我沉默是因为怕说错话。",

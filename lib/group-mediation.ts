@@ -26,7 +26,7 @@ GROUP ROOM (more than two participants):
 - Prefer inclusive or role-aware phrasing where it fits ("our team", "in this family", "here") alongside clear first-person statements.
 - Do not corner, shame, or pile onto one named person in front of the group. If the raw draft sharply targets an individual, reshape into impact + request that preserves dignity with multiple readers.
 - Avoid triangulation ("everyone thinks…", "we all agree you…") unless the speaker calmly attributes a narrow, checkable fact; prefer their own perspective.
-- Use the conflict map for themes and tensions — do not invent subgroup attacks the map does not support.
+- Do not invent subgroup attacks or tensions the draft does not mention.
 `;
 
 /** Intake: avoid dyadic mind-reading claims when several people exist. */
