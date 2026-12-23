@@ -187,7 +187,8 @@ export default function RoomPage() {
     if (!isWaiting && !isIntake && !isLive) return;
     const tick = window.setInterval(
       () => {
-        void refresh();
+        // Offline for a moment: keep what is on screen, the next tick tries again.
+        refresh().catch(() => undefined);
       },
       isLive ? 3_000 : isWaiting ? 6_000 : 12_000
     );
