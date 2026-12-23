@@ -9,6 +9,7 @@ import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { WarmPageFrame } from "@/components/WarmPageFrame";
+import { loadMyRooms } from "@/components/account/MyRooms";
 
 /**
  * The page a sign-in link opens. Signing in needs a button press (a POST),
@@ -40,7 +41,9 @@ export default function VerifyPage() {
         body: JSON.stringify({ token }),
       });
       if (!res.ok) throw new Error();
-      router.replace(next);
+      // Only one conversation: go straight in instead of showing a list of one.
+      const list = next === "/rooms" ? await loadMyRooms().catch(() => null) : null;
+      router.replace(list?.rooms.length === 1 ? `/room/${list.rooms[0].roomId}` : next);
     } catch {
       setFailed(true);
       setBusy(false);

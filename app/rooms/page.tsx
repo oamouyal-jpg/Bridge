@@ -3,25 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Bell, BellOff, Loader2, LogOut, Plus } from "lucide-react";
+import { Bell, BellOff, Loader2, LogOut, Plus } from "lucide-react";
 import { AppTopBar } from "@/components/AppTopBar";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 import { Button } from "@/components/ui/button";
 import { WarmPageFrame } from "@/components/WarmPageFrame";
-import { adoptSeat, clearSession, deviceRoomIds, fetchSeat, roomFetch } from "@/lib/bridge-session";
-import type { RoomStatus } from "@/lib/types";
-
-type MyRoom = {
-  roomId: string;
-  participantId: string;
-  displayName: string;
-  title: string;
-  status: RoomStatus;
-  updatedAt: string;
-  others: string[];
-  /** Only saved on this device, not to an email. */
-  deviceOnly?: boolean;
-};
+import { clearSession, roomFetch } from "@/lib/bridge-session";
+import { loadMyRooms, RoomCard, type MyRoom } from "@/components/account/MyRooms";
 
 export default function MyRoomsPage() {
   const { t } = useBridgeLocale();
@@ -34,26 +22,15 @@ export default function MyRoomsPage() {
   const [remindersOn, setRemindersOn] = useState<boolean | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/me/rooms", { cache: "no-store" });
-    const out = res.status === 401;
-    const ids = deviceRoomIds();
-    if (out && ids.length === 0) {
+    const { email: who, rooms: list } = await loadMyRooms();
+    if (!who && list.length === 0) {
       router.replace("/signin?next=/rooms");
       return;
     }
-    const data = out ? { email: null, rooms: [] } : ((await res.json()) as { email: string; rooms: MyRoom[] });
-    // Rooms this device can open that aren't saved to the email yet.
-    const known = new Set(data.rooms.map((r) => r.roomId));
-    const local = await Promise.all(ids.filter((id) => !known.has(id)).map((id) => fetchSeat(id)));
-    const deviceRooms = local.flatMap((i): MyRoom[] =>
-      i?.seat && i.status
-        ? [{ roomId: i.roomId, ...i.seat, title: i.title ?? "", status: i.status, updatedAt: i.updatedAt ?? "", others: i.others, deviceOnly: true }]
-        : []
-    );
-    setSignedOut(out);
-    setEmail(data.email);
-    setRooms([...data.rooms, ...deviceRooms].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
-    if (out) return;
+    setSignedOut(!who);
+    setEmail(who);
+    setRooms(list);
+    if (!who) return;
     const rem = (await (await fetch("/api/me/reminders", { cache: "no-store" })).json()) as { on?: boolean };
     setRemindersOn(rem.on ?? null);
   }, [router]);
@@ -61,22 +38,6 @@ export default function MyRoomsPage() {
   useEffect(() => {
     void load();
   }, [load]);
-
-  const statusLabel: Record<RoomStatus, string> = {
-    waiting_for_second_participant: a.waitingForOthers,
-    intake_in_progress: t.room.steps.private,
-    ready_for_mediation: t.room.header.statusReady,
-    active: t.room.header.statusActive,
-    paused: t.room.header.statusPaused,
-    completed: t.room.header.statusCompleted,
-  };
-
-  function open(r: MyRoom) {
-    // This device may never have been in the room: remember which seat is ours.
-    // The sign-in cookie proves it to the server, so no device token is needed.
-    adoptSeat({ roomId: r.roomId, seat: { participantId: r.participantId, displayName: r.displayName }, others: r.others });
-    router.push(`/room/${r.roomId}`);
-  }
 
   /** Deliberate, never automatic here: on a shared computer the room may be someone else's. */
   async function saveToEmail(r: MyRoom) {
@@ -167,24 +128,7 @@ export default function MyRoomsPage() {
             <ul className="space-y-3">
               {rooms.map((r) => (
                 <li key={r.participantId}>
-                  <button
-                    type="button"
-                    onClick={() => open(r)}
-                    className="flex w-full items-center justify-between gap-4 rounded-xl border border-bridge-mist bg-white p-4 text-start shadow-bridge transition-colors hover:border-bridge-sage/50"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate font-semibold text-bridge-ink">{r.title}</span>
-                      <span className="mt-0.5 block truncate text-sm text-bridge-stone">
-                        {r.others.length ? a.withNames.replace("{names}", r.others.join(", ")) : a.waitingForOthers}
-                        {" · "}
-                        {statusLabel[r.status]}
-                      </span>
-                    </span>
-                    <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-bridge-sage">
-                      {a.open}
-                      <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden />
-                    </span>
-                  </button>
+                  <RoomCard room={r} />
                   {r.deviceOnly && (
                     <div className="mt-1 flex flex-wrap gap-x-4 px-4 text-xs">
                       {email && (

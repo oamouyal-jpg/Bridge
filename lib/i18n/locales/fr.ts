@@ -463,6 +463,7 @@ export const fr: BridgeMessages = {
     saveRoomButton: "Enregistrer sur mon e-mail",
     roomSaved: "Enregistrée pour {email}",
     continueCta: "Continuer ma conversation",
+    findByEmail: "Vous avez déjà une conversation ? Retrouvez-la avec votre e-mail",
     alreadyIn: "Vous participez déjà à cette conversation ? N'utilisez pas le code à nouveau. Connectez-vous pour retrouver votre côté.",
     returnButton: "Revenir de mon côté",
     joinAs: "{names} participe déjà à cette conversation. Le code est destiné à la personne invitée.",

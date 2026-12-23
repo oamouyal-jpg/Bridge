@@ -462,6 +462,7 @@ export const he: BridgeMessages = {
     saveRoomButton: "שמירה לאימייל שלי",
     roomSaved: "נשמר ל-{email}",
     continueCta: "להמשיך את השיחה שלי",
+    findByEmail: "כבר יש לך שיחה? אפשר למצוא אותה עם האימייל",
     alreadyIn: "כבר חלק מהשיחה? אין להשתמש שוב בקוד. התחברו כדי לחזור לצד שלכם.",
     returnButton: "חזרה לצד שלי",
     joinAs: "{names} כבר בשיחה הזאת. הקוד מיועד למי שהוזמן.",

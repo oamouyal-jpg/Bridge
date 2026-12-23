@@ -458,6 +458,7 @@ export const en: BridgeMessages = {
     saveRoomButton: "Save to my email",
     roomSaved: "Saved to {email}",
     continueCta: "Continue my conversation",
+    findByEmail: "Already have a conversation? Find it with your email",
     alreadyIn: "Already part of this conversation? Don't use the code again. Sign in to return to your own side.",
     returnButton: "Return to my side",
     joinAs: "{names} is already in this conversation. The code is for the person who was invited.",

@@ -9,6 +9,7 @@ import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { LegalLinks } from "@/components/legal/LegalLinks";
 import { AccountLink } from "@/components/account/AccountLink";
+import { HomeRooms } from "@/components/account/MyRooms";
 
 function HomeHeader() {
   const { t } = useBridgeLocale();
@@ -103,6 +104,7 @@ export function HomeMarketingShell() {
     <>
       <HomeHeader />
       <main>
+        <HomeRooms />
         <LandingHero />
         <FeatureCards />
         <section className="px-4 pb-20 sm:px-6">

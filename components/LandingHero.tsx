@@ -5,7 +5,6 @@ import { ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AppPreviewMock } from "@/components/landing/AppPreviewMock";
 import { useAccount } from "@/components/account/useAccount";
-import { useHasDeviceRooms } from "@/components/account/useHasRooms";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 import { isRtlLocale } from "@/lib/i18n/types";
 import { cn } from "@/lib/utils";
@@ -14,7 +13,6 @@ export function LandingHero() {
   const { t, locale } = useBridgeLocale();
   const isRtl = isRtlLocale(locale);
   const { email } = useAccount();
-  const canContinue = useHasDeviceRooms() || Boolean(email);
   const tags = [t.hero.tagCouples, t.hero.tagFamily, t.hero.tagWork, t.hero.tagRes];
 
   return (
@@ -32,19 +30,8 @@ export function LandingHero() {
             {t.hero.lead}
           </p>
 
-          {canContinue && (
-            <div className="mt-8">
-              <Button asChild size="lg" variant="brand" className="w-full sm:w-auto">
-                <Link href="/rooms">
-                  {t.account.continueCta}
-                  <ArrowRight className={cn("h-4 w-4", isRtl && "rotate-180")} aria-hidden />
-                </Link>
-              </Button>
-            </div>
-          )}
-
-          <div className={cn("flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start", canContinue ? "mt-3" : "mt-8")}>
-            <Button key={String(canContinue)} asChild size="lg" variant={canContinue ? "secondary" : undefined}>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start">
+            <Button asChild size="lg">
               <Link href="/create">
                 {t.hero.ctaStart}
                 <ArrowRight className={cn("h-4 w-4", isRtl && "rotate-180")} aria-hidden />
@@ -54,6 +41,14 @@ export function LandingHero() {
               <Link href="/join">{t.hero.ctaJoin}</Link>
             </Button>
           </div>
+
+          {email === null && (
+            <p className="mt-4 text-sm">
+              <Link href="/signin?next=/rooms" className="font-medium text-bridge-sage underline underline-offset-4">
+                {t.account.findByEmail}
+              </Link>
+            </p>
+          )}
 
           <ul className="mt-8 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-bridge-stone lg:justify-start">
             {tags.map((tag) => (

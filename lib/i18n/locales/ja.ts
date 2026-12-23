@@ -445,6 +445,7 @@ export const ja: BridgeMessages = {
     saveRoomButton: "メールに保存",
     roomSaved: "{email} に保存しました",
     continueCta: "会話を続ける",
+    findByEmail: "すでに会話がありますか？メールアドレスで見つける",
     alreadyIn: "すでにこの会話に参加していますか？コードは再度使わず、ログインして自分の側に戻ってください。",
     returnButton: "自分の側に戻る",
     joinAs: "{names} さんはすでにこの会話に参加しています。コードは招待された方のためのものです。",

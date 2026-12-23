@@ -441,6 +441,7 @@ export type BridgeMessages = {
     saveRoomButton: string;
     roomSaved: string;
     continueCta: string;
+    findByEmail: string;
     alreadyIn: string;
     returnButton: string;
     joinAs: string;

@@ -445,6 +445,7 @@ export const zh: BridgeMessages = {
     saveRoomButton: "保存到我的邮箱",
     roomSaved: "已保存到 {email}",
     continueCta: "继续我的对话",
+    findByEmail: "已有对话？用邮箱找回",
     alreadyIn: "已经在这个对话中？请不要再次使用邀请码。登录即可回到您自己的一方。",
     returnButton: "回到我的一方",
     joinAs: "{names} 已在此对话中。邀请码是给受邀者使用的。",
