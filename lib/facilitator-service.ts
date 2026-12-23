@@ -2,7 +2,7 @@ import { nanoid } from "nanoid";
 import { completeJson, guideModelName, isAiConfigured } from "./ai";
 import { localeSystemInstruction } from "./i18n/server-locale";
 import type { Locale } from "./i18n/types";
-import { sharedThreadText } from "./shared-context";
+import { personalHint } from "./hint-service";
 import type { RoomAggregate } from "./store";
 import type { FacilitatorMove, FacilitatorTurn } from "./types";
 
@@ -50,8 +50,6 @@ Don't repeat a move you just made unless it failed; vary between reflecting, get
 
 Style: 1 to 3 short sentences in plain everyday words. Address people by name. End with exactly one question. Warm but steady: no praise, no therapy clichés, no lectures.
 
-Also write a one-sentence private hint for the person you are asking: a concrete suggestion for answering well, that only they will see. Optionally write a one-sentence private hint for the last speaker (for example, what to do while they wait).
-
 Never restate the last message: everyone just read it. Refer to it in a few words at most, then ask.
 
 Think before you speak. First fill in "analysis", then choose the move that addresses the most important item in it.
@@ -66,8 +64,7 @@ Return JSON:
   },
   "move": "open" | "reflect" | "clarify_facts" | "check_understanding" | "invite_accountability" | "name_pattern" | "move_to_request" | "agreement" | "safety",
   "addressedTo": "<exact name of the person you are asking, or \\"everyone\\">",
-  "message": "...",
-  "hints": { "<exact name>": "..." }
+  "message": "..."
 }`;
 
 /** Questions that sound like guidance but move nothing. */
@@ -147,35 +144,6 @@ function fallbackTurn(agg: RoomAggregate, afterMessageId?: string): Omit<Facilit
       };
 }
 
-const OWN_HINT_SYSTEM = `You are Bridge, privately helping one person answer a question in a guided conversation. Only this person sees what you write.
-
-You get the shared conversation, the question they were just asked, and notes from their own private chat with you. If something from their notes would help the others understand them and has not been said yet, gently remind them of it and leave the choice to them, e.g. "You told me it was the silence that hurt most. If you feel ready, this could be a good moment to say so." Otherwise give one concrete tip for answering well.
-
-One or two short sentences, plain warm words, addressed to "you". Never guess what the others think or feel, and never push.
-Return JSON: { "hint": "..." }`;
-
-/** A hint for one person, written from that person's own private side only. */
-async function ownHint(agg: RoomAggregate, participantId: string, question: string, locale?: Locale): Promise<string | undefined> {
-  const profile = agg.profiles.get(participantId);
-  // Never nudge someone who may be unsafe to disclose more.
-  if (!profile || agg.safetyByParticipant?.[participantId]) return undefined;
-  try {
-    const res = await completeJson<{ hint?: string }>(
-      locale ? `${OWN_HINT_SYSTEM}${localeSystemInstruction(locale)}` : OWN_HINT_SYSTEM,
-      [
-        `Person: ${agg.participants.get(participantId)?.displayName ?? "you"}`,
-        `Shared conversation:\n${sharedThreadText(agg)}`,
-        `Question they were asked: ${question}`,
-        `Their own private notes: ${profile.summary}\nWhat hurts: ${profile.presentingComplaint}\nWhat they need: ${profile.coreNeeds.join("; ")}`,
-      ].join("\n\n")
-    );
-    return String(res.hint ?? "").trim().slice(0, 400) || undefined;
-  } catch (err) {
-    console.error("[bridge] private hint failed", err);
-    return undefined;
-  }
-}
-
 /** Generate Bridge's next turn and append it to the room. Returns the new turn. */
 export async function addFacilitatorTurn(
   agg: RoomAggregate,
@@ -194,7 +162,7 @@ export async function addFacilitatorTurn(
     const { user, idByName } = buildContext(agg, opts.afterMessageId);
     const system = opts.locale ? `${FACILITATOR_SYSTEM}${localeSystemInstruction(opts.locale)}` : FACILITATOR_SYSTEM;
     try {
-      type Res = { move?: string; addressedTo?: string; message?: string; hints?: Record<string, unknown> };
+      type Res = { move?: string; addressedTo?: string; message?: string };
       let res = await completeJson<Res>(system, user, { model: guideModelName(), temperature: 0.4 });
       // One retry if the model falls back to a vague therapy question.
       if (GENERIC.test(String(res.message ?? ""))) {
@@ -207,23 +175,13 @@ export async function addFacilitatorTurn(
       const text = String(res.message ?? "").trim();
       if (!text) throw new Error("empty facilitator turn");
       const lookup = (n?: string) => (n ? idByName.get(n.trim().toLowerCase()) : undefined);
-      const hints: Record<string, string> = {};
-      for (const [n, h] of Object.entries(res.hints ?? {})) {
-        const id = lookup(n);
-        const hint = String(h ?? "").trim();
-        if (id && hint) hints[id] = hint.slice(0, 400);
-      }
       const askedId = lookup(res.addressedTo);
-      if (askedId) {
-        const own = await ownHint(agg, askedId, text, opts.locale);
-        if (own) hints[askedId] = own;
-      }
       turn = {
         afterMessageId: opts.afterMessageId,
         move: MOVES.includes(res.move as FacilitatorMove) ? (res.move as FacilitatorMove) : "reflect",
         addressedTo: askedId,
         text: text.slice(0, 800),
-        privateHints: Object.keys(hints).length ? hints : undefined,
+        privateHints: askedId ? { [askedId]: await personalHint(agg, askedId, text, opts.locale) } : undefined,
       };
     } catch (err) {
       console.error("[bridge] facilitator turn failed, using fallback", err);

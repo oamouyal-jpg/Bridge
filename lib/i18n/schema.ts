@@ -425,6 +425,11 @@ export type BridgeMessages = {
     askingName: string;
     askingEveryone: string;
     hintLabel: string;
+    /** {quote} is this person's own sentence, exactly as they typed it. */
+    tipQuote: string;
+    tipSpecific: string;
+    tipListen: string;
+    tipPause: string;
     thinking: string;
     answerPlaceholder: string;
   };
