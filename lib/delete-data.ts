@@ -1,5 +1,6 @@
 import { accountRooms, deleteAccountRecord } from "./accounts";
 import { deleteLearningEventsForRoom } from "./learning/store";
+import { syncRoomStatus } from "./readiness";
 import { REVOKED_TOKEN_HASH } from "./participant-auth";
 import { deleteRoomAggregate, getOrCreateAggregate, saveRoomAggregate, type RoomAggregate } from "./store";
 
@@ -19,12 +20,17 @@ function erasePrivateSide(agg: RoomAggregate, participantId: string) {
   for (const rec of [agg.feedbackByParticipant, agg.safetyByParticipant, agg.remindersSent]) {
     if (rec) delete rec[participantId];
   }
+  for (const p of agg.agreementPoints ?? []) delete p.answers[participantId];
   // Revoke rather than remove: a missing hash would mean "no token needed".
   agg.participantTokenHashes = { ...(agg.participantTokenHashes ?? {}), [participantId]: REVOKED_TOKEN_HASH };
   const p = agg.participants.get(participantId);
-  if (p) p.accountId = undefined;
-  // The conversation can't continue without this person.
-  if (agg.room.status !== "completed") agg.room.status = "paused";
+  if (p) {
+    p.accountId = undefined;
+    // Gone for good: they no longer count towards starting, sending or finishing.
+    p.leftAt ??= new Date().toISOString();
+  }
+  if (agg.room.endRequest?.by === participantId) agg.room.endRequest = undefined;
+  syncRoomStatus(agg);
 }
 
 /**

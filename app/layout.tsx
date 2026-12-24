@@ -33,15 +33,15 @@ const siteUrl = resolveSiteUrl();
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Bridge — Talk safe. Couples, family & work.",
+    default: "Bridge: solve the problem together",
     template: "%s · Bridge",
   },
   description:
-    "Private first, then together: a calmer room for hard talks between partners, family, or colleagues — with optional resolutions when you need clear next steps.",
+    "An AI mediator that helps partners, families and coworkers solve a problem and reach a resolution. Each person talks to Bridge privately first.",
   openGraph: {
-    title: "Bridge — Talk safe. Couples, family & work.",
+    title: "Bridge: solve the problem together",
     description:
-      "A safer way through the hard conversation — at home or at work. Private intake for each of you, then a shared thread; paid resolutions when you want language you can use.",
+      "Bridge listens to each of you privately, helps you understand each other, and guides you toward an agreement you can both live with.",
     url: "/",
     siteName: "Bridge",
     locale: "en_US",
@@ -49,9 +49,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Bridge — Talk safe. Couples, family & work.",
+    title: "Bridge: solve the problem together",
     description:
-      "Private first, then together — for partners, relatives, and teams. Optional paid resolutions when you need a clear path forward.",
+      "An AI mediator that helps partners, families and coworkers solve a problem and reach a resolution.",
   },
 };
 

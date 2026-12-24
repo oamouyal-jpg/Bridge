@@ -3,7 +3,7 @@
 import { ConsentLine } from "@/components/legal/LegalLinks";
 import { AppTopBar } from "@/components/AppTopBar";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -11,9 +11,9 @@ import { WarmPageFrame } from "@/components/WarmPageFrame";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 import { saveSession } from "@/lib/bridge-session";
 import {
+  DEFAULT_PARTICIPANTS,
   ROOM_PARTICIPANT_CAP_MAX,
   ROOM_PARTICIPANT_CAP_MIN,
-  suggestedMaxParticipants,
 } from "@/lib/room-capacity";
 import type { RoomCategory } from "@/lib/types";
 
@@ -30,13 +30,9 @@ export default function CreateRoomPage() {
   const [title, setTitle] = useState("");
   const [name, setName] = useState("");
   const [category, setCategory] = useState<RoomCategory>("relationship");
-  const [maxParticipants, setMaxParticipants] = useState(2);
+  const [maxParticipants, setMaxParticipants] = useState(DEFAULT_PARTICIPANTS);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    setMaxParticipants(suggestedMaxParticipants(category));
-  }, [category]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();

@@ -3,7 +3,8 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { getDemoKind } from "@/lib/demo/demo-registry";
-import { safetyLoop01 } from "@/lib/demo/screenplay";
+import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
+import { ROMANTIC_RECONNECTION_ID } from "@/lib/demo/screenplay";
 import { LegacyDemoPanel } from "./LegacyDemoPanel";
 import { ScreenplayDemoPanel } from "./ScreenplayDemoPanel";
 
@@ -13,18 +14,19 @@ import { ScreenplayDemoPanel } from "./ScreenplayDemoPanel";
  */
 export function DemoExperience() {
   const searchParams = useSearchParams();
+  const { locale } = useBridgeLocale();
   const tiktok =
     searchParams.get("tiktok") === "1" ||
     searchParams.get("record") === "1" ||
     searchParams.get("vertical") === "1";
 
-  const [selectedId, setSelectedId] = useState(safetyLoop01.id);
+  const [selectedId, setSelectedId] = useState(ROMANTIC_RECONNECTION_ID);
   const kind = getDemoKind(selectedId);
 
   const panel =
     kind === "screenplay" ? (
       <ScreenplayDemoPanel
-        key={selectedId}
+        key={`${selectedId}-${locale}`}
         selectedId={selectedId}
         onSelectId={setSelectedId}
         fillParent={tiktok}

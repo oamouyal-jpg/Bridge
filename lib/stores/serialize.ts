@@ -46,6 +46,11 @@ export type SerializableAggregate = {
   facilitatorTurns?: import("../types").FacilitatorTurn[];
   remindersSent?: Record<string, string[]>;
   safetyByParticipant?: Record<string, { at: string }>;
+  /** Where the room is on the road to a resolution (lib/guide). */
+  guide?: import("../types").GuideState;
+  agreementPoints?: import("../types").AgreementPoint[];
+  /** Signs of danger that point at nobody in particular: Bridge stops steering, silently. */
+  steeringStopped?: boolean;
 };
 
 export function toSerializable(agg: RoomAggregate): SerializableAggregate {
@@ -71,6 +76,9 @@ export function toSerializable(agg: RoomAggregate): SerializableAggregate {
     facilitatorTurns: agg.facilitatorTurns,
     remindersSent: agg.remindersSent,
     safetyByParticipant: agg.safetyByParticipant,
+    guide: agg.guide,
+    agreementPoints: agg.agreementPoints,
+    steeringStopped: agg.steeringStopped,
   };
 }
 
@@ -101,5 +109,8 @@ export function fromSerializable(data: SerializableAggregate): RoomAggregate {
     facilitatorTurns: data.facilitatorTurns,
     remindersSent: data.remindersSent,
     safetyByParticipant: data.safetyByParticipant,
+    guide: data.guide,
+    agreementPoints: data.agreementPoints,
+    steeringStopped: data.steeringStopped,
   };
 }

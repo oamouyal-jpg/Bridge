@@ -1,9 +1,12 @@
+import { steeringBlocked } from "@/lib/guide/points";
 import { isAuthorizedParticipant } from "@/lib/participant-auth";
 import { sharedThreadText } from "@/lib/shared-context";
 import { nanoid } from "nanoid";
 import { after, NextResponse } from "next/server";
 import { isGroupMediationRoom, rosterDisplayLines } from "@/lib/group-mediation";
 import { getRequestLocale } from "@/lib/i18n/server-locale";
+import { getMessages } from "@/lib/i18n";
+import { hasEnoughPeople, isReady } from "@/lib/readiness";
 import { generateInsightCards } from "@/lib/insight-service";
 import { mediatePrivateMessage } from "@/lib/mediation-service";
 import { runRealityCheck } from "@/lib/reality-check-service";
@@ -60,10 +63,8 @@ export async function POST(
       participantId?: string;
       content?: string;
       translationMode?: TranslationMode;
-      confirmDespiteReality?: boolean;
-      skipRealityCheck?: boolean;
       /**
-       * When true, run safety + reality + mediation and RETURN the mediated
+       * When true, run safety + rewrite + fairness notes and RETURN the mediated
        * text without persisting anything. The client then asks the sender to
        * confirm, edit, or override before committing. Emotional-safety gate.
        */
@@ -89,8 +90,19 @@ export async function POST(
     if (!isAuthorizedParticipant(request, agg, participantId)) {
       return NextResponse.json({ error: "Invalid participant." }, { status: 403 });
     }
+    const participant = agg.participants.get(participantId)!;
     if (!content) {
       return NextResponse.json({ error: "Message is required." }, { status: 400 });
+    }
+
+    if (participant.leftAt) {
+      return NextResponse.json({ error: "You left this conversation.", code: "LEFT" }, { status: 403 });
+    }
+    if (!isReady(agg, participantId)) {
+      return NextResponse.json({ error: "Finish your private chat first." }, { status: 400 });
+    }
+    if (!hasEnoughPeople(agg)) {
+      return NextResponse.json({ error: "Nobody else is in this conversation right now.", code: "NOT_ENOUGH_PEOPLE" }, { status: 409 });
     }
 
     const limited = rateLimited(`write:${participantId}`, 60, 10);
@@ -100,7 +112,6 @@ export async function POST(
       setParticipantTranslationMode(agg, participantId, body.translationMode);
     }
 
-    const participant = agg.participants.get(participantId)!;
     const mode = body.translationMode ?? participant.translationMode;
 
     const profile = agg.profiles.get(participantId);
@@ -111,31 +122,27 @@ export async function POST(
       );
     }
 
-    const priorContext = (agg.intakeMessages.get(participantId) ?? [])
-      .map((m) => `${m.role}: ${m.content}`)
-      .join("\n");
-
     const groupRoom = isGroupMediationRoom(agg);
     const locale = await getRequestLocale();
 
     const hasOverride = typeof body.overrideMediated === "string" && body.overrideMediated.trim().length > 0;
     const deliveryMode: "mediated" | "mediated_edited" | "sender_original" =
       body.deliveryMode ?? (hasOverride ? "mediated_edited" : "mediated");
-    const wantsReality = !body.skipRealityCheck && !body.confirmDespiteReality;
 
-    // The safety screen, the fairness coach and the rewrite are independent
-    // model calls, so start them together and then apply them in priority
-    // order (safety, then coach, then rewrite). Results we end up not needing
-    // are discarded; their rejections are swallowed so they never surface as
-    // unhandled.
+    // The safety screen (always on the original words) and the rewrite are
+    // independent, so start them together; safety is applied first. If we end
+    // up not needing the rewrite, its rejection is swallowed.
     const safetyP = screenPrivateMessage(content, locale);
-    const realityP = wantsReality
-      ? runRealityCheck(content, priorContext, groupRoom ? "group" : "pair", locale)
+    // Words the sender typed over the rewrite are screened as well.
+    const editedP = hasOverride && body.overrideMediated!.trim() !== content
+      ? screenPrivateMessage(body.overrideMediated!, locale)
       : undefined;
+    editedP?.catch(() => undefined);
     const mediatedP = hasOverride
       ? undefined
       : mediatePrivateMessage({
           raw: content,
+          question: agg.facilitatorTurns?.findLast((t) => t.addressedTo === participantId)?.text,
           mode,
           room: groupRoom
             ? {
@@ -148,11 +155,13 @@ export async function POST(
             : undefined,
           locale,
         });
-    realityP?.catch(() => undefined);
     mediatedP?.catch(() => undefined);
 
-    const safety = await safetyP;
-    if (noteSafety(agg, participantId, safety)) saveRoomAggregate(agg);
+    const original = await safetyP;
+    const edited = await editedP;
+    const noted = noteSafety(agg, participantId, original);
+    if ((edited && noteSafety(agg, participantId, edited)) || noted || agg.steeringStopped) saveRoomAggregate(agg);
+    const safety = original.safeToMediate && edited && !edited.safeToMediate ? edited : original;
     if (!safety.safeToMediate) {
       return NextResponse.json(
         {
@@ -162,23 +171,6 @@ export async function POST(
         },
         { status: 200 }
       );
-    }
-
-    let realityNotes: Awaited<ReturnType<typeof runRealityCheck>> | undefined;
-    if (realityP) {
-      const reality = await realityP;
-      // Only interrupt the sender for drafts the mediator can't fix by
-      // rewording (threats, insults, contempt). Ordinary venting goes
-      // straight to the rewrite preview.
-      const blocking = reality.hasConcern && reality.severity >= 7;
-      if (blocking) {
-        return NextResponse.json({
-          ok: true,
-          phase: "reality_check",
-          realityCheck: reality,
-        });
-      }
-      if (reality.hasConcern) realityNotes = reality;
     }
 
     // Skip the mediator when the sender has come back from a preview they
@@ -212,10 +204,27 @@ export async function POST(
       // draft is not stored until the sender commits, so a cancelled preview
       // leaves no trace in the room aggregate.
       if (body.preview) {
+        // No writing tips once someone may be unsafe: a remark about pressure could alert the person behind it.
+        // Warnings are about what the other person would read, never about
+        // words the rewrite already took out. A failed check costs only the notes.
+        const reality = steeringBlocked(agg) ? undefined : await runRealityCheck(mediatedText, groupRoom ? "group" : "pair", locale).catch((err) => {
+          console.error("[bridge] fairness notes failed", err);
+          return undefined;
+        });
+        const warnings = (reality?.hasConcern ? reality.flags : []).map(({ title, body }) => ({ title, body }));
+        // Two heated drafts in a row: offer a break, to the writer only. The others never learn how a draft sounded.
+        const previous = agg.sharedMessages.findLast((m) => m.sourceParticipantId === participantId);
+        if ((escalationRisk ?? 0) >= 7 && (previous?.escalationRisk ?? 0) >= 7) {
+          const s = getMessages(locale).support;
+          warnings.push({ title: s.sharedTitle, body: s.sharedBody });
+        }
+        if (mediated.addedAmounts?.length) {
+          warnings.unshift({ title: getMessages(locale).composer.checkAmount.replace("{amount}", mediated.addedAmounts.join(", ")), body: "" });
+        }
         return NextResponse.json({
           ok: true,
           phase: "preview",
-          realityCheck: realityNotes,
+          warnings,
           preview: {
             mediated: mediatedText,
             detectedIntent,
@@ -247,6 +256,8 @@ export async function POST(
       deliveryMode,
     };
     agg.sharedMessages.push(shared);
+    // The answer to "shall we finish?" was no, and the conversation moved on.
+    if (agg.room.endRequest?.declinedBy) agg.room.endRequest = undefined;
 
     // Persist the shared message first so the other side sees it on their
     // next refresh. The private insight cards and the room risk read are

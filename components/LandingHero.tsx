@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ResolutionStory } from "@/components/landing/ResolutionStory";
 import { useAccount } from "@/components/account/useAccount";
@@ -13,7 +13,7 @@ export function LandingHero() {
   const { t, locale } = useBridgeLocale();
   const isRtl = isRtlLocale(locale);
   const { email } = useAccount();
-  const tags = [t.hero.tagCouples, t.hero.tagFamily, t.hero.tagWork, t.hero.tagRes];
+  const tags = [t.hero.tagCouples, t.hero.tagFamily, t.hero.tagWork, t.hero.free];
 
   return (
     <section className="relative overflow-hidden px-4 pb-16 pt-12 sm:px-6 lg:pb-24 lg:pt-20">
@@ -38,17 +38,23 @@ export function LandingHero() {
               </Link>
             </Button>
             <Button asChild size="lg" variant="secondary">
-              <Link href="/join">{t.hero.ctaJoin}</Link>
+              <Link href="/demo">
+                <Play className="h-4 w-4" aria-hidden />
+                {t.hero.ctaExample}
+              </Link>
             </Button>
           </div>
 
-          {email === null && (
-            <p className="mt-4 text-sm">
+          <p className="mt-4 flex flex-col items-center gap-2 text-sm lg:items-start">
+            <Link href="/join" className="font-medium text-bridge-sage underline underline-offset-4">
+              {t.hero.ctaJoin}
+            </Link>
+            {email === null && (
               <Link href="/signin?next=/rooms" className="font-medium text-bridge-sage underline underline-offset-4">
                 {t.account.findByEmail}
               </Link>
-            </p>
-          )}
+            )}
+          </p>
 
           <ul className="mt-8 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-bridge-stone lg:justify-start">
             {tags.map((tag) => (

@@ -6,7 +6,8 @@ import { extractParticipantProfile } from "@/lib/profile-service";
 import { rateLimited } from "@/lib/rate-limit";
 import { noteSafety, screenPrivateMessage } from "@/lib/safety-service";
 import { saveRoomAggregate } from "@/lib/store";
-import { bumpRoomStatus, getAggregate, resolveRoomIdFromCode } from "@/lib/room-service";
+import { syncAndSave } from "@/lib/readiness";
+import { getAggregate, resolveRoomIdFromCode } from "@/lib/room-service";
 
 export async function POST(
   request: Request,
@@ -27,7 +28,9 @@ export async function POST(
     if (!message) {
       return NextResponse.json({ error: "Message is required." }, { status: 400 });
     }
-    if (agg.room.status !== "intake_in_progress") {
+    // The rest of the room may already be talking: a late joiner still gets their private chat.
+    const me = agg.participants.get(participantId)!;
+    if (agg.room.status === "completed" || me.intakeCompleted || me.leftAt) {
       return NextResponse.json({ error: "Intake is not active." }, { status: 400 });
     }
 
@@ -47,16 +50,7 @@ export async function POST(
 
     if (turn.enough_information) {
       await extractParticipantProfile(agg, participantId);
-      const ids = agg.room.participantIds;
-      const allDone =
-        ids.length > 0 &&
-        ids.every(
-          (id) =>
-            Boolean(agg.participants.get(id)?.intakeCompleted) && agg.profiles.has(id)
-        );
-      if (allDone) {
-        bumpRoomStatus(agg, "ready_for_mediation");
-      }
+      syncAndSave(agg);
     }
 
     return NextResponse.json({ turn });

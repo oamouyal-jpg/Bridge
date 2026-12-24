@@ -80,6 +80,7 @@ export default function JoinRoomPage() {
         token?: string;
       };
       if (data.code === "NAME_TAKEN") throw new Error(t.account.nameTaken.replace("{name}", name.trim()));
+      if (data.code === "ENDED") throw new Error(t.join.ended);
       if (!res.ok) throw new Error(data.error ?? "Could not join.");
       if (!data.room || !data.participant) throw new Error("Invalid response.");
       saveSession(data.room.id, {

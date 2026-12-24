@@ -1,6 +1,7 @@
 import { issueParticipantToken } from "./participant-auth";
 import { nanoid } from "nanoid";
 import { defaultEntitlements, migrateMonetizationFields } from "@/lib/entitlements";
+import { syncAndSave, syncRoomStatus } from "@/lib/readiness";
 import { clampMaxParticipants } from "@/lib/room-capacity";
 import type { Room, RoomCategory, RoomStatus, Participant, TranslationMode } from "./types";
 import {
@@ -81,6 +82,13 @@ export function createRoom(input: {
   return { room, participant, aggregate, token };
 }
 
+/** Joining would reopen a conversation that people agreed to finish. */
+export class RoomEndedError extends Error {
+  constructor() {
+    super("This conversation has already ended.");
+  }
+}
+
 export function joinRoom(input: {
   inviteCode: string;
   displayName: string;
@@ -114,6 +122,7 @@ export function joinRoom(input: {
     throw new Error("Room not found.");
   }
 
+  if (aggregate.room.status === "completed") throw new RoomEndedError();
   const cap = aggregate.room.maxParticipants ?? 2;
   if (aggregate.participants.size >= cap) {
     throw new Error(`This room is full (${cap} participants).`);
@@ -132,7 +141,8 @@ export function joinRoom(input: {
 
   aggregate.participants.set(participantId, participant);
   aggregate.room.participantIds = [...aggregate.room.participantIds, participantId];
-  aggregate.room.status = "intake_in_progress";
+  // A conversation that is already running carries on; the newcomer does their private chat first.
+  syncRoomStatus(aggregate);
   aggregate.room.updatedAt = ts;
   const token = issueParticipantToken(aggregate, participantId);
   saveRoomAggregate(aggregate);
@@ -140,23 +150,11 @@ export function joinRoom(input: {
   return { room: aggregate.room, participant, aggregate, token };
 }
 
-/** Legacy rooms: host could not start intake until someone joined — move solo rooms straight to intake. */
-function migrateSoloIntakeFlow(agg: RoomAggregate): void {
-  if (
-    agg.room.status === "waiting_for_second_participant" &&
-    agg.participants.size === 1
-  ) {
-    agg.room.status = "intake_in_progress";
-    agg.room.updatedAt = nowIso();
-    saveRoomAggregate(agg);
-  }
-}
-
 export function getAggregate(roomId: string): RoomAggregate | undefined {
   const agg = getOrCreateAggregate(roomId);
   if (agg) {
     migrateMonetizationFields(agg);
-    migrateSoloIntakeFlow(agg);
+    syncAndSave(agg);
   }
   return agg;
 }

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { roomFetch } from "@/lib/bridge-session";
 import { localeToHtmlLang } from "@/lib/i18n";
-import type { FollowUpOutcome, ParticipantFeedback } from "@/lib/types";
+import type { ClientPoint, FollowUpOutcome, ParticipantFeedback, PointCheck } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,12 +21,17 @@ export function SessionFeedback({
   participantId,
   initial,
   followUpDueAt,
+  points,
+  onReopened,
 }: {
   roomId: string;
   roomTitle: string;
   participantId: string;
   initial: ParticipantFeedback;
   followUpDueAt?: string;
+  /** What everyone agreed on. */
+  points: ClientPoint[];
+  onReopened: () => Promise<void> | void;
 }) {
   const { t, locale } = useBridgeLocale();
   const f = t.feedback;
@@ -36,11 +41,31 @@ export function SessionFeedback({
   const [comment, setComment] = useState("");
   const [outcome, setOutcome] = useState<FollowUpOutcome | null>(null);
   const [note, setNote] = useState("");
-  const [busy, setBusy] = useState<"rating" | "followup" | null>(null);
+  const [busy, setBusy] = useState<"rating" | "followup" | "reopen" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const due = followUpDueAt ? new Date(followUpDueAt) : undefined;
   const followUpOpen = Boolean(due && Date.now() >= due.getTime());
+
+  const missed = points.filter((p) => mine.points?.[p.id] === "partly" || mine.points?.[p.id] === "no").map((p) => p.id);
+
+  async function reopen() {
+    setBusy("reopen");
+    setError(null);
+    try {
+      const res = await roomFetch(roomId, `/api/rooms/${encodeURIComponent(roomId)}/reopen`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pointIds: missed }),
+      });
+      if (!res.ok) throw new Error();
+      await onReopened();
+    } catch {
+      setError(t.panels.error);
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function send(kind: "rating" | "followup", payload: Record<string, unknown>) {
     setBusy(kind);
@@ -104,6 +129,45 @@ export function SessionFeedback({
             <HeartHandshake className="h-5 w-5 text-bridge-sage" aria-hidden />
             {f.followUpTitle}
           </h3>
+          {points.length > 0 && (
+            <div className="mt-3 space-y-3" data-testid="point-checks">
+              <p className="text-sm font-medium text-bridge-ink">{f.pointsTitle}</p>
+              {points.map((p) => (
+                <div key={p.id} className="rounded-lg border border-bridge-mist bg-white p-3">
+                  <p className="text-sm leading-relaxed text-bridge-ink" dir="auto" id={`check-${p.id}`}>{p.text}</p>
+                  <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-labelledby={`check-${p.id}`}>
+                    {([["yes", f.pointYes], ["partly", f.pointPartly], ["no", f.pointNo]] as [PointCheck, string][]).map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        aria-checked={mine.points?.[p.id] === value}
+                        disabled={busy !== null}
+                        onClick={() => void send("followup", { type: "point_check", pointId: p.id, happened: value })}
+                        className={cn(
+                          "rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
+                          mine.points?.[p.id] === value
+                            ? "border-bridge-ink bg-bridge-ink text-white"
+                            : "border-bridge-mist bg-white text-bridge-ink hover:border-bridge-sage/50"
+                        )}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              {missed.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-sm text-bridge-stone">{f.reopenBody}</p>
+                  <Button type="button" variant="secondary" disabled={busy !== null} onClick={() => void reopen()}>
+                    {busy === "reopen" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+                    {f.reopenButton}
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
           {mine.followUp ? (
             <p className="mt-2 text-sm leading-relaxed text-bridge-stone" role="status">
               {mine.followUp.outcome === "worse" ? f.followUpWorse : f.followUpThanks}

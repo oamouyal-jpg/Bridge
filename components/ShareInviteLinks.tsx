@@ -15,8 +15,6 @@ import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 
 type Props = {
   inviteCode: string;
-  roomTitle?: string;
-  maxParticipants?: number;
   /** Compact = icon row; full = labelled buttons. */
   variant?: "full" | "compact";
 };
@@ -27,8 +25,6 @@ type Props = {
  */
 export function ShareInviteLinks({
   inviteCode,
-  roomTitle,
-  maxParticipants,
   variant = "full",
 }: Props) {
   const { t } = useBridgeLocale();
@@ -47,8 +43,8 @@ export function ShareInviteLinks({
   const joinUrl = useMemo(() => (origin ? joinRoomUrl(origin, inviteCode) : ""), [origin, inviteCode]);
 
   const message = useMemo(
-    () => inviteShareMessage({ joinUrl, inviteCode, roomTitle, maxParticipants }),
-    [joinUrl, inviteCode, roomTitle, maxParticipants]
+    () => inviteShareMessage({ origin, joinUrl, inviteCode, text: t.share.invite }),
+    [origin, joinUrl, inviteCode, t]
   );
 
   async function copy(text: string, kind: "link" | "code") {
@@ -63,7 +59,7 @@ export function ShareInviteLinks({
 
   async function nativeShare() {
     try {
-      await navigator.share({ title: "Bridge", text: message, url: joinUrl });
+      await navigator.share({ title: "Bridge", text: message });
     } catch {
       /* user cancelled */
     }

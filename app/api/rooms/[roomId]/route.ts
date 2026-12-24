@@ -3,6 +3,7 @@ import { runFacilitatorTurn } from "@/lib/facilitator-service";
 import { markSeen } from "@/lib/reminders";
 import { getRequestLocale } from "@/lib/i18n/server-locale";
 import { isAuthorizedParticipant, PARTICIPANT_HEADER } from "@/lib/participant-auth";
+import { hasEnoughPeople } from "@/lib/readiness";
 import { getAggregate, resolveRoomIdFromCode } from "@/lib/room-service";
 import { projectRoomForParticipant } from "@/lib/serialize";
 
@@ -24,7 +25,7 @@ export async function GET(
     // Public view (e.g. someone holding the invite link): enough to decide
     // whether to join, nothing private. Participant ids are withheld.
     return NextResponse.json({
-      room: { ...agg.room, participantIds: [] },
+      room: { ...agg.room, participantIds: [], endRequest: undefined },
       participants: [...agg.participants.values()].map((p) => ({
         displayName: p.displayName,
         intakeCompleted: p.intakeCompleted,
@@ -43,7 +44,7 @@ export async function GET(
 
   // Conversations that went live before Bridge started guiding them get
   // their first guiding turn on the next load.
-  if (agg.room.status === "active" && !(agg.facilitatorTurns ?? []).length) {
+  if (agg.room.status === "active" && hasEnoughPeople(agg) && !(agg.facilitatorTurns ?? []).length && !agg.guide?.after) {
     const locale = await getRequestLocale();
     const last = agg.sharedMessages.at(-1);
     after(() => runFacilitatorTurn(agg.room.id, { afterMessageId: last?.id, locale }));

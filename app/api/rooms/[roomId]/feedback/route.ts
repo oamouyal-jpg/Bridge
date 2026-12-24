@@ -4,7 +4,7 @@ import { isFollowUpDue } from "@/lib/follow-up";
 import { maybeDistill, recordLearningEvent } from "@/lib/learning/lessons";
 import { getAggregate, resolveRoomIdFromCode } from "@/lib/room-service";
 import { saveRoomAggregate } from "@/lib/store";
-import type { FollowUpOutcome, MessageRating, ParticipantFeedback } from "@/lib/types";
+import type { FollowUpOutcome, MessageRating, ParticipantFeedback, PointCheck } from "@/lib/types";
 
 /**
  * Private feedback that teaches Bridge (see lib/learning/lessons.ts):
@@ -89,6 +89,15 @@ export async function POST(request: Request, context: { params: Promise<{ roomId
       const note = clean(body.note, 1000) || undefined;
       mine.followUp = { outcome, note, at: new Date().toISOString() };
       learned = Boolean(recordLearningEvent(agg.room.id, { type: "follow_up", outcome, note }));
+      break;
+    }
+
+    case "point_check": {
+      if (!isFollowUpDue(agg.room)) return NextResponse.json({ error: "The check-in isn't open yet." }, { status: 400 });
+      const point = agg.agreementPoints?.find((p) => p.id === body.pointId && p.finalAt);
+      const happened = body.happened as PointCheck;
+      if (!point || !["yes", "partly", "no"].includes(happened)) return NextResponse.json({ error: "Invalid answer." }, { status: 400 });
+      mine.points = { ...mine.points, [point.id]: happened };
       break;
     }
 

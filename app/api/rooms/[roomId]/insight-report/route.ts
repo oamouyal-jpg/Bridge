@@ -5,6 +5,7 @@ import { generateAdvancedInsightReport } from "@/lib/advanced-insight-report-ser
 import { isFreeMode } from "@/lib/free-mode";
 import { getRequestLocale } from "@/lib/i18n/server-locale";
 import { getAggregate, resolveRoomIdFromCode } from "@/lib/room-service";
+import { MIN_READY, writerIds } from "@/lib/readiness";
 import { saveRoomAggregate } from "@/lib/store";
 
 export async function POST(
@@ -21,6 +22,10 @@ export async function POST(
     const participantId = body.participantId ?? "";
     if (!isAuthorizedParticipant(request, agg, participantId)) {
       return NextResponse.json({ error: "Invalid participant." }, { status: 403 });
+    }
+
+    if (writerIds(agg).length < MIN_READY) {
+      return NextResponse.json({ error: "At least two people need to have written first.", code: "NEED_TWO_WRITERS" }, { status: 400 });
     }
 
     const freeMode = isFreeMode();

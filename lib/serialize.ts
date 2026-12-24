@@ -3,7 +3,9 @@ import { FREE_SHARED_MESSAGE_LIMIT } from "./pricing";
 import type { Participant } from "./types";
 import type { RoomAggregate } from "./store";
 import { effectiveMessageCap, messagesRemaining } from "./limits";
+import { canBegin, hostId, readyIds, writerIds } from "./readiness";
 import { followUpDueAt } from "./follow-up";
+import { projectPoints } from "./guide/points";
 
 /** Client-safe projection — never includes other participant private intake/raw messages. */
 export function projectRoomForParticipant(aggregate: RoomAggregate, participantId: string) {
@@ -17,6 +19,11 @@ export function projectRoomForParticipant(aggregate: RoomAggregate, participantI
   return {
     room: aggregate.room,
     me: me ? strip(me) : undefined,
+    /** May this person start the shared conversation now? */
+    canBegin: canBegin(aggregate, participantId),
+    hostId: hostId(aggregate),
+    readyCount: readyIds(aggregate).length,
+    writerCount: writerIds(aggregate).length,
     mySeatSaved: Boolean(me?.accountId),
     participants: ordered.map(strip),
     others: [...aggregate.participants.values()]
@@ -25,6 +32,7 @@ export function projectRoomForParticipant(aggregate: RoomAggregate, participantI
         id: p.id,
         displayName: p.displayName,
         intakeCompleted: p.intakeCompleted,
+        left: Boolean(p.leftAt),
       })),
     myIntake: aggregate.intakeMessages.get(participantId) ?? [],
     myInsights: aggregate.insightsByParticipant.get(participantId) ?? [],
@@ -40,15 +48,22 @@ export function projectRoomForParticipant(aggregate: RoomAggregate, participantI
     // Bridge's turns: everyone sees the question, each person only their own hint.
     facilitatorTurns: (aggregate.facilitatorTurns ?? []).map(({ privateHints, ...turn }) => ({
       ...turn,
+      // "hold" would tell the others that Bridge is worried about someone.
+      move: turn.move === "hold" ? "pause" : turn.move,
       myHint: privateHints?.[participantId],
     })),
+    // Only the stage and the last message Bridge has dealt with; never what it noticed about anyone.
+    guide: aggregate.guide && { stage: aggregate.guide.stage, after: aggregate.guide.after, professional: Boolean(aggregate.guide.professional) },
+    // Each person sees only their own answers.
+    points: projectPoints(aggregate, participantId),
     myFeedback: aggregate.feedbackByParticipant?.[participantId] ?? {},
     followUpDueAt: followUpDueAt(aggregate.room),
     debrief: aggregate.debrief,
     // Everyone sees the same general level, never the detected signals: a list
     // like "possible coercion" on a controlling person's screen could put the
     // other one at risk.
-    riskLevel: aggregate.riskState?.level,
+    // Once someone is privately offered support, the general notice is dropped so it can't alert anyone.
+    riskLevel: Object.keys(aggregate.safetyByParticipant ?? {}).length ? undefined : aggregate.riskState?.level,
     // Private: only this person learns that Bridge is concerned for them.
     mySafetySupport: Boolean(aggregate.safetyByParticipant?.[participantId]),
     credits: aggregate.credits,

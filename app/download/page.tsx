@@ -1,10 +1,6 @@
-import { DownloadPageInner } from "@/components/DownloadPageInner";
+import { redirect } from "next/navigation";
 
-export const metadata = {
-  title: "Get Bridge",
-  description: "Download Bridge for iPhone or Android, or open Bridge in your browser.",
-};
-
+/** There is no separate app; old links go to the home page. */
 export default function DownloadPage() {
-  return <DownloadPageInner />;
+  redirect("/");
 }

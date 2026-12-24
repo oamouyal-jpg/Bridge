@@ -19,6 +19,7 @@ export function MonetizationPanel({
   roomId,
   participantId,
   sharedCount,
+  writerCount,
   riskLevel,
   credits,
   entitlements,
@@ -33,6 +34,8 @@ export function MonetizationPanel({
   roomId: string;
   participantId: string;
   sharedCount: number;
+  /** How many people have written; the report about both sides needs two. */
+  writerCount: number;
   riskLevel?: "low" | "medium" | "high";
   credits: RoomCredits;
   entitlements: RoomEntitlements;
@@ -229,11 +232,12 @@ export function MonetizationPanel({
             <Button
               size="sm"
               className="mt-2"
-              disabled={!!busy}
+              disabled={!!busy || writerCount < 2}
               onClick={() => void insightReport()}
             >
               {busy === "insight" ? "…" : p.insightButton}
             </Button>
+            {writerCount < 2 && <p className="mt-1 text-xs text-bridge-stone">{p.insightNeedsTwo}</p>}
             {!freeMode && (
               <p className="mt-1 text-xs text-bridge-stone">{p.credits.replace("{n}", String(credits.insightReport))}</p>
             )}

@@ -1,13 +1,13 @@
 "use client";
 
 import { roomFetch } from "@/lib/bridge-session";
-import { AlertTriangle, Compass, Lock, Pencil, SendHorizontal, Sparkles } from "lucide-react";
+import { Compass, Lock, Pencil, SendHorizontal, Sparkles } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { useRoomUiStore } from "@/stores/room-ui-store";
-import type { MessageAnalysis, RealityCheckResult, TranslationMode } from "@/lib/types";
+import type { MessageAnalysis, TranslationMode } from "@/lib/types";
 import { TranslationModeSelector } from "./TranslationModeSelector";
 import { VoiceInputControl, type VoiceInputHandle } from "./VoiceInputControl";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
@@ -34,7 +34,7 @@ export function PrivateComposer({
   guidance,
 }: {
   /** Bridge's latest question for this person, and a hint only they see. */
-  guidance?: { question: string; hint?: string };
+  guidance?: { question: string; toEveryone?: boolean; hint?: string };
   roomId: string;
   participantId: string;
   disabled?: boolean;
@@ -51,10 +51,9 @@ export function PrivateComposer({
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [reality, setReality] = useState<RealityCheckResult | null>(null);
   const [preview, setPreview] = useState<PreviewData | null>(null);
   /** Non-blocking coach notes returned alongside a preview. */
-  const [notes, setNotes] = useState<RealityCheckResult["flags"]>([]);
+  const [notes, setNotes] = useState<{ title: string; body: string }[]>([]);
   const [editingPreview, setEditingPreview] = useState(false);
   const voiceRef = useRef<VoiceInputHandle | null>(null);
 
@@ -80,9 +79,9 @@ export function PrivateComposer({
   /**
    * First phase: ask the server to mediate but NOT persist. Returns the
    * mediated text + analysis so the sender can review before commit.
-   * Reality-check and safety gates still fire here.
+   * The safety check still runs here.
    */
-  async function requestPreview(confirmDespiteReality: boolean) {
+  async function requestPreview() {
     const text = draft.trim();
     if (!text || busy || disabled || messageBlocked) return;
     voiceRef.current?.stopAndReset();
@@ -96,8 +95,6 @@ export function PrivateComposer({
           participantId,
           content: text,
           translationMode,
-          confirmDespiteReality,
-          skipRealityCheck: false,
           preview: true,
         }),
       });
@@ -106,7 +103,7 @@ export function PrivateComposer({
         code?: string;
         limitReached?: boolean;
         phase?: string;
-        realityCheck?: RealityCheckResult;
+        warnings?: { title: string; body: string }[];
         ok?: boolean;
         safety?: { userMessage?: string };
         preview?: {
@@ -130,14 +127,8 @@ export function PrivateComposer({
         return;
       }
 
-      if (data.phase === "reality_check" && data.realityCheck) {
-        setReality(data.realityCheck);
-        return;
-      }
-
       if (data.phase === "preview" && data.preview) {
-        setReality(null);
-        setNotes(data.realityCheck?.hasConcern ? data.realityCheck.flags : []);
+        setNotes(data.warnings ?? []);
         setPreview({
           originalDraft: text,
           mediated: data.preview.mediated,
@@ -177,9 +168,7 @@ export function PrivateComposer({
           participantId,
           content: raw,
           translationMode,
-          // Reality check already cleared in the preview step. Safety still runs.
-          skipRealityCheck: true,
-          confirmDespiteReality: true,
+          // The server checks both texts for safety again.
           overrideMediated: outgoing,
           deliveryMode: mode,
           // Only forward mediator analysis when the user is keeping the mediated
@@ -246,7 +235,7 @@ export function PrivateComposer({
           <div className="rounded-xl border border-bridge-sage/30 bg-bridge-honey px-4 py-3" role="note">
             <p className="flex items-center gap-1.5 text-xs font-semibold text-bridge-sage">
               <Compass className="h-3.5 w-3.5" aria-hidden />
-              {t.guide.askingYou}
+              {guidance.toEveryone ? t.guide.askingEveryone : t.guide.askingYou}
             </p>
             <p className="mt-1 text-sm leading-relaxed text-bridge-ink" dir="auto">
               {guidance.question}
@@ -287,7 +276,7 @@ export function PrivateComposer({
               // Ctrl/Cmd+Enter asks for the rewrite preview.
               if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !busy && draft.trim()) {
                 e.preventDefault();
-                void requestPreview(false);
+                void requestPreview();
               }
             }}
             dir={draft ? "auto" : undefined}
@@ -310,10 +299,10 @@ export function PrivateComposer({
                 type="button"
                 size="sm"
                 disabled={busy || disabled || !draft.trim()}
-                onClick={() => void requestPreview(false)}
+                onClick={() => void requestPreview()}
                 title="Ctrl + Enter"
               >
-                {busy ? t.composer.sending : t.composer.send}
+                {busy ? t.composer.previewing : t.composer.send}
                 <Sparkles aria-hidden />
               </Button>
             </div>
@@ -350,46 +339,6 @@ export function PrivateComposer({
           </div>
         )}
 
-        {reality && reality.hasConcern && !preview && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-bridge-ink" role="status">
-            <p className="flex items-center gap-2 font-semibold text-amber-950">
-              <AlertTriangle className="h-4 w-4" aria-hidden />
-              {t.composer.realityHeader}
-            </p>
-            <ul className="mt-2 space-y-1.5">
-              {reality.flags.map((f) => (
-                <li key={f.title}>
-                  <span className="font-medium">{f.title}</span>
-                  <span className="text-bridge-stone"> — {f.body}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button type="button" size="sm" disabled={busy} onClick={() => void quickRewrite("clearer")}>
-                {t.composer.reviseWithFairness}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                disabled={busy}
-                onClick={() => void quickRewrite("deeper")}
-              >
-                {t.composer.addEvidence}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                disabled={busy}
-                onClick={() => void requestPreview(true)}
-              >
-                {t.composer.sendAsIs}
-              </Button>
-            </div>
-          </div>
-        )}
-
         {preview && (
           <div className="space-y-3 rounded-xl border border-bridge-sage/30 bg-bridge-honey p-4 text-sm text-bridge-ink">
             <div>
@@ -415,7 +364,7 @@ export function PrivateComposer({
                 </p>
               )}
 
-              {notes.length > 0 && (
+              {notes.length > 0 && !editingPreview && (
                 <ul className="mt-3 space-y-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
                   {notes.map((n, i) => (
                     <li key={i}>
@@ -426,22 +375,6 @@ export function PrivateComposer({
                 </ul>
               )}
 
-              {(preview.detectedIntent || typeof preview.escalationRisk === "number") && (
-                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-bridge-mist pt-2 text-xs text-bridge-stone">
-                  {preview.detectedIntent && (
-                    <span>
-                      <span className="font-medium text-bridge-ink">{t.composer.intentLabel}:</span>{" "}
-                      {preview.detectedIntent}
-                    </span>
-                  )}
-                  {typeof preview.escalationRisk === "number" && (
-                    <span>
-                      <span className="font-medium text-bridge-ink">{t.composer.intensityLabel}:</span>{" "}
-                      {preview.escalationRisk}/10
-                    </span>
-                  )}
-                </div>
-              )}
             </div>
 
             <details className="group rounded-lg border border-bridge-mist bg-white/70 px-3 py-2">

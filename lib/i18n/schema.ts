@@ -4,7 +4,6 @@ export type BridgeMessages = {
     tagline: string;
     join: string;
     startRoom: string;
-    getApp: string;
     share: string;
     demo: string;
   };
@@ -38,30 +37,17 @@ export type BridgeMessages = {
     h1a: string;
     h1b: string;
     lead: string;
-    b1a: string;
-    b1b: string;
-    b2a: string;
-    b2b: string;
-    b3a: string;
-    b3b: string;
     tagCouples: string;
     tagFamily: string;
     tagWork: string;
-    tagRes: string;
     ctaStart: string;
     ctaJoin: string;
     disclaimer: string;
     demoCaption: string;
+    free: string;
+    ctaExample: string;
   };
   features: {
-    why: string;
-    headline: string;
-    intro: string;
-    pillars: {
-      p1: { title: string; body: string; ask: string; reply: string };
-      p2: { title: string; body: string; medLabel: string; medLine: string; tags: string };
-      p3: { title: string; body: string; checkTitle: string; checkBody: string };
-    };
     flowTitle: string;
     f1a: string;
     f1b: string;
@@ -69,18 +55,8 @@ export type BridgeMessages = {
     f2b: string;
     f3a: string;
     f3b: string;
-    ctaFlow: string;
-    spaceTitle: string;
-    space1: string;
-    space2: string;
-    space3: string;
-    space4: string;
     workplaceTitle: string;
-    wp2a: string;
-    wp2bResolution: string;
-    wp2c: string;
-    wp2dWorkplace: string;
-    wp2e: string;
+    workplaceBody: string;
   };
   share: {
     title: string;
@@ -97,6 +73,12 @@ export type BridgeMessages = {
     nativeTitle: string;
     appBeforeUrl: string;
     appAfterUrl: string;
+    invite: {
+      hello: string;
+      open: string;
+      code: string;
+      flow: string;
+    };
   };
   footer: {
     blurb: string;
@@ -137,15 +119,7 @@ export type BridgeMessages = {
     displayNameLabel: string;
     submit: string;
     submitting: string;
-  };
-  download: {
-    title: string;
-    intro: string;
-    openInBrowser: string;
-    ios: string;
-    play: string;
-    notConfiguredYet: string;
-    afterInstalling: string;
+    ended: string;
   };
   room: {
     loading: string;
@@ -170,41 +144,19 @@ export type BridgeMessages = {
       statusCompleted: string;
     };
     intake: {
-      soloHeading: string;
-      soloBody1: string;
-      soloBody2: string;
-      /** Use `{n}` and `{cap}` placeholders. */
-      partialHeading: string;
-      partialBody: string;
-      readyHeadingPair: string;
-      readyHeadingGroup: string;
-      readyBody1: string;
-      readyBodyEmphasis: string;
-      readyBody2: string;
       inviteTitle: string;
-      /** Short directive sentence that tells the creator to share the code now. */
-      shareNowBody: string;
       codeLabel: string;
       /** Label above the full tap-to-join URL (the primary share artifact). */
       linkLabel: string;
-      /** Reassurance under the link that no install is needed. */
-      noInstallNote: string;
       /** Use `{n}` and `{cap}` placeholders. */
       joinedCountSuffix: string;
       copyCode: string;
-      completeHeading: string;
-      completeBody: string;
-      completeWaiting: string;
     };
     readyForMediation: {
-      lineBothSides: string;
-      lineEveryone: string;
       begin: string;
     };
     /** One-line orientation shown above the shared chat while it's active. */
     sharedSession: {
-      endConfirm: string;
-      endConfirmYes: string;
       endConfirmNo: string;
       /** e.g. "Shared session" */
       title: string;
@@ -223,8 +175,10 @@ export type BridgeMessages = {
       misunderstandings: string;
       bestNextStep: string;
       startNewRoom: string;
+      agreed: string;
+      oneSided: string;
+      stillOpen: string;
     };
-    summaryBtn: string;
     toast: {
       /** "{name} joined" — use `{name}` placeholder */
       joinedTitle: string;
@@ -233,6 +187,43 @@ export type BridgeMessages = {
       /** Plural when multiple join at once. Use `{names}` placeholder */
       joinedBodyMulti: string;
       dismiss: string;
+    };
+    waiting: {
+      title: string;
+      body: string;
+      readyTitle: string;
+      readyAll: string;
+      readySome: string;
+      who: string;
+      ready: string;
+      chatting: string;
+      left: string;
+      freeSeat: string;
+      freeSeats: string;
+      hostStarts: string;
+      alreadyTalking: string;
+    };
+    end: {
+      button: string;
+      confirm: string;
+      confirmAlone: string;
+      ask: string;
+      endNow: string;
+      asked: string;
+      agree: string;
+      waiting: string;
+      takeBack: string;
+      declined: string;
+      finishing: string;
+    };
+    leave: {
+      button: string;
+      title: string;
+      body: string;
+      comeBack: string;
+      home: string;
+      othersLeft: string;
+      alone: string;
     };
   };
   intakeChat: {
@@ -260,17 +251,10 @@ export type BridgeMessages = {
     draftPlaceholder: string;
     send: string;
     sending: string;
-    realityHeader: string;
-    sendAsIs: string;
-    reviseWithFairness: string;
-    addEvidence: string;
     sayMoreClearly: string;
     sayMoreGently: string;
     sayWhatIMean: string;
     fairnessHelpers: string;
-    makeFairer: string;
-    separateFactFeeling: string;
-    addAccountability: string;
     /** Preview-before-send flow. */
     previewHeader: string;
     previewBlurb: string;
@@ -281,8 +265,8 @@ export type BridgeMessages = {
     sendOriginal: string;
     sendOriginalConfirm: string;
     cancelPreview: string;
-    intentLabel: string;
-    intensityLabel: string;
+    previewing: string;
+    checkAmount: string;
   };
   sharedThread: {
     you: string;
@@ -291,7 +275,6 @@ export type BridgeMessages = {
     mediatedTag: string;
     editedTag: string;
     originalTag: string;
-    intentLabel: string;
     readWithContext: string;
     contextLoading: string;
     contextHeading: string;
@@ -366,6 +349,7 @@ export type BridgeMessages = {
     /** {n} = how many more names were left out */
     moreNames: string;
     error: string;
+    insightNeedsTwo: string;
   };
   paywall: {
     titles: {
@@ -417,6 +401,12 @@ export type BridgeMessages = {
     followUpNotePlaceholder: string;
     followUpThanks: string;
     followUpWorse: string;
+    pointsTitle: string;
+    pointYes: string;
+    pointPartly: string;
+    pointNo: string;
+    reopenBody: string;
+    reopenButton: string;
   };
   /** Bridge's guiding turns in the shared conversation. */
   guide: {
@@ -432,6 +422,30 @@ export type BridgeMessages = {
     tipPause: string;
     thinking: string;
     answerPlaceholder: string;
+    stage1: string;
+    stage2: string;
+    stage3: string;
+    stage4: string;
+    stage5: string;
+    stepOf: string;
+    suggestions: string;
+    tipRaise: string;
+    askAccount: string;
+    askImpact: string;
+    askNeed: string;
+    askIdea: string;
+    askMirror: string;
+    askConfirm: string;
+    askReact: string;
+    askSpecific: string;
+    askLoop: string;
+    askSlow: string;
+    askOpenPoint: string;
+    askReopened: string;
+    sayPause: string;
+    sayDraft: string;
+    sayAgreed: string;
+    sayPartial: string;
   };
   /** Email sign-in, the sign-in email itself, and "My rooms". */
   account: {
@@ -527,5 +541,68 @@ export type BridgeMessages = {
     deleteButton: string;
     deleteConfirm: string;
     cancel: string;
+  };
+  why: {
+    title: string;
+    body: string;
+  };
+  demo: {
+    choose: string;
+    replay: string;
+    finished: string;
+    invitation: string;
+    privateChat: string;
+    sharedChat: string;
+    wrote: string;
+    willRead: string;
+    reworded: string;
+    film: {
+      title: string;
+      open1: string;
+      open2: string;
+      him1: string;
+      himAi: string;
+      her1: string;
+      herAi: string;
+      ready: string;
+      opening: string;
+      ask1: string;
+      raw: string;
+      mediated: string;
+      her2: string;
+      ask2: string;
+      her3: string;
+      him2: string;
+      agreed: string;
+      deal: string;
+      end1: string;
+      end2: string;
+      cta: string;
+    };
+  };
+  points: {
+    title: string;
+    intro: string;
+    ifSlips: string;
+    accept: string;
+    edit: string;
+    decline: string;
+    youAccepted: string;
+    youDeclined: string;
+    changeAnswer: string;
+    waiting: string;
+    final: string;
+    open: string;
+    changed: string;
+    textLabel: string;
+    slipLabel: string;
+    save: string;
+    cancel: string;
+    vague: string;
+    saveAnyway: string;
+    hostile: string;
+    stale: string;
+    notLegal: string;
+    professional: string;
   };
 };

@@ -4,6 +4,8 @@ out
 .env
 .env.local
 *.log
+test-results
+playwright-report
 .DS_Store
 tsconfig.tsbuildinfo
 

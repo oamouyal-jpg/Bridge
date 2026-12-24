@@ -49,6 +49,11 @@ export type RoomAggregate = {
    * abuse, self-harm). Shown only to that person; never to anyone else.
    */
   safetyByParticipant?: Record<string, { at: string }>;
+  /** Where the room is on the road to a resolution (lib/guide). */
+  guide?: import("./types").GuideState;
+  agreementPoints?: import("./types").AgreementPoint[];
+  /** Signs of danger that point at nobody in particular: Bridge stops steering, silently. */
+  steeringStopped?: boolean;
   /** Runtime only (not stored): the room was deleted while a request held it. */
   deleted?: boolean;
   /** Bridge's own guiding turns in the shared conversation. */

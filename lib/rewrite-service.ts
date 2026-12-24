@@ -1,3 +1,4 @@
+import { keepAmounts } from "./amounts";
 import { completeJson, isAiConfigured } from "./ai";
 import { GROUP_REWRITE_USER_APPEND } from "./group-mediation";
 import { localeSystemInstruction } from "./i18n/server-locale";
@@ -9,6 +10,7 @@ export type RewriteKind = "clearer" | "gentler" | "deeper";
 const BASE = `You help a participant revise a PRIVATE draft before mediation.
 Return JSON: { "draft": "..." }
 Keep emotional truth. Do not add new accusations. First person.
+Copy numbers, amounts and currency exactly as written; never add a currency.
 The profile is background from their own private chat. Never add a fact, feeling or event from it that the draft does not already mention.`;
 
 export async function rewriteDraft(input: {
@@ -23,7 +25,7 @@ export async function rewriteDraft(input: {
 
   const instruction =
     input.kind === "clearer"
-      ? "Make it clearer and more specific with less heat."
+      ? "Make it clearer, with less heat. Use only the details already in the draft."
       : input.kind === "gentler"
         ? "Make it gentler while staying honest."
         : "Say what they really mean — emotionally honest but non-destructive.";
@@ -44,5 +46,5 @@ export async function rewriteDraft(input: {
 
   const system = input.locale ? `${BASE}${localeSystemInstruction(input.locale)}` : BASE;
   const res = await completeJson<{ draft?: string }>(system, user);
-  return String(res.draft ?? t).trim();
+  return keepAmounts(t, String(res.draft ?? t).trim()).text;
 }

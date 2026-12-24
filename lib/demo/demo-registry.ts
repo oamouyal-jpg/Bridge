@@ -1,12 +1,13 @@
 import { DEMO_SCRIPTS } from "./scripts";
-import { SCREENPLAY_MANIFESTS } from "./screenplay";
+import type { BridgeMessages } from "@/lib/i18n/schema";
+import { screenplays } from "./screenplay";
 
 export type DemoKind = "legacy" | "screenplay";
 
 export type DemoOption = { id: string; label: string; kind: DemoKind };
 
-export const DEMO_OPTIONS: DemoOption[] = [
-  ...SCREENPLAY_MANIFESTS.map((m) => ({
+export const demoOptions = (t: BridgeMessages): DemoOption[] => [
+  ...screenplays(t).map((m) => ({
     id: m.id,
     label: m.title,
     kind: "screenplay" as const,
@@ -19,5 +20,5 @@ export const DEMO_OPTIONS: DemoOption[] = [
 ];
 
 export function getDemoKind(id: string): DemoKind {
-  return SCREENPLAY_MANIFESTS.some((m) => m.id === id) ? "screenplay" : "legacy";
+  return DEMO_SCRIPTS.some((s) => s.id === id) ? "legacy" : "screenplay";
 }

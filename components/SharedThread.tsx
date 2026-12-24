@@ -11,6 +11,9 @@ import { localeToHtmlLang } from "@/lib/i18n";
 import { cn, formatTime } from "@/lib/utils";
 import type { ClientFacilitatorTurn, Participant, SharedMediatedMessage } from "@/lib/types";
 
+/** Bridge says something to everyone without asking for an answer. */
+export const isStatement = (move: ClientFacilitatorTurn["move"]) => ["draft", "wrap", "pause", "safety"].includes(move);
+
 type Perspective = {
   underneath: string;
   likelyNeed: string;
@@ -23,6 +26,7 @@ export function SharedThread({
   messages,
   participants,
   turns = [],
+  handled,
 }: {
   roomId: string;
   viewerParticipantId: string;
@@ -30,6 +34,8 @@ export function SharedThread({
   participants: Participant[];
   /** Bridge's guiding turns, interleaved with the messages by time. */
   turns?: ClientFacilitatorTurn[];
+  /** The last message Bridge has dealt with. It may have chosen to say nothing. */
+  handled?: string;
 }) {
   const { t, locale } = useBridgeLocale();
   const names = Object.fromEntries(participants.map((p) => [p.id, p.displayName]));
@@ -54,7 +60,7 @@ export function SharedThread({
   ].sort((a, b) => a.at.localeCompare(b.at));
   const last = timeline.at(-1);
   // A message nobody has responded to yet: Bridge is working on its turn.
-  const bridgeThinking = last?.kind === "message" && Date.now() - new Date(last.at).getTime() < 90_000;
+  const bridgeThinking = last?.kind === "message" && last.m.id !== handled && Date.now() - new Date(last.at).getTime() < 90_000;
 
   async function loadPerspective(messageId: string) {
     setOpenId(messageId);
@@ -131,7 +137,9 @@ export function SharedThread({
             const turn = item.turn;
             const toMe = turn.addressedTo === viewerParticipantId;
             const who = !turn.addressedTo
-              ? t.guide.askingEveryone
+              ? isStatement(turn.move)
+                ? t.guide.label
+                : t.guide.askingEveryone
               : toMe
                 ? t.guide.askingYou
                 : t.guide.askingName.replace("{name}", names[turn.addressedTo] ?? "—");
@@ -150,6 +158,16 @@ export function SharedThread({
                   <p className="whitespace-pre-wrap text-[0.9375rem] leading-relaxed text-bridge-ink" dir="auto">
                     {turn.text}
                   </p>
+                  {Boolean(turn.options?.length) && (
+                    <div className="mt-3 rounded-lg border border-dashed border-bridge-sage/40 bg-white p-3" data-testid="suggestions">
+                      <p className="text-xs font-medium text-bridge-stone">{t.guide.suggestions}</p>
+                      <ul className="mt-2 list-disc space-y-1.5 ps-5 text-sm leading-relaxed text-bridge-ink">
+                        {turn.options!.map((o) => (
+                          <li key={o} dir="auto">{o}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
               </article>
             );
@@ -185,7 +203,6 @@ export function SharedThread({
                       ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200"
                       : "bg-bridge-honey text-bridge-sage ring-1 ring-bridge-sage/20"
                   )}
-                  title={m.detectedIntent ? `${t.sharedThread.intentLabel}: ${m.detectedIntent}` : undefined}
                 >
                   {m.deliveryMode !== "sender_original" && <Sparkles className="h-3 w-3" aria-hidden />}
                   {deliveryLabel(m.deliveryMode)}

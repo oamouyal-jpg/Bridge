@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 import { WarmPageFrame } from "@/components/WarmPageFrame";
@@ -9,8 +9,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { DEMO_OPTIONS } from "@/lib/demo/demo-registry";
-import { getScreenplayById, useScreenplayPlayback } from "@/lib/demo/screenplay";
+import { demoOptions } from "@/lib/demo/demo-registry";
+import { screenplays, useScreenplayPlayback } from "@/lib/demo/screenplay";
 import { cn } from "@/lib/utils";
 import { DemoMessageList, TypingDots } from "./DemoShared";
 
@@ -25,7 +25,10 @@ export function ScreenplayDemoPanel({
   fillParent?: boolean;
 }) {
   const { t } = useBridgeLocale();
-  const manifest = getScreenplayById(selectedId)!;
+  const manifest = useMemo(() => {
+    const all = screenplays(t);
+    return all.find((m) => m.id === selectedId) ?? all[0];
+  }, [t, selectedId]);
   const demo = useScreenplayPlayback(manifest);
   const scrollRef = useRef<HTMLDivElement>(null);
   /** Body + `position: fixed` so overlays sit above `/demo?tiktok=1` (z-200) and are never clipped by inner `overflow-hidden`. */
@@ -100,7 +103,7 @@ export function ScreenplayDemoPanel({
         <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <label className="sr-only" htmlFor="demo-script-screenplay">
-              Demo script
+              {t.demo.choose}
             </label>
             <select
               id="demo-script-screenplay"
@@ -108,14 +111,14 @@ export function ScreenplayDemoPanel({
               onChange={(e) => onSelectId(e.target.value)}
               className="rounded-full border border-bridge-mist bg-white px-3 py-2 text-xs text-bridge-ink outline-none ring-bridge-sage focus-visible:ring-2"
             >
-              {DEMO_OPTIONS.map((o) => (
+              {demoOptions(t).map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.label}
                 </option>
               ))}
             </select>
             <Button type="button" variant="secondary" className="text-xs" onClick={demo.replay}>
-              Replay
+              {t.demo.replay}
             </Button>
             <Button type="button" variant="ghost" className="text-xs" asChild>
               <Link href="/">{t.room.header.exit}</Link>
@@ -124,9 +127,11 @@ export function ScreenplayDemoPanel({
         </div>
 
         <p className="mb-3 text-[11px] leading-relaxed text-bridge-ink/70">
-          <span className="font-medium text-bridge-ink">{demo.phaseLabel}</span>
+          <span className="font-medium text-bridge-ink">
+            {demo.sessionKind === "private" ? t.demo.privateChat : t.demo.sharedChat}
+          </span>
           {demo.isComplete ? (
-            <span className="mt-1 block text-bridge-sage">— End of demo</span>
+            <span className="mt-1 block text-bridge-sage">{t.demo.finished}</span>
           ) : null}
         </p>
 
@@ -145,7 +150,7 @@ export function ScreenplayDemoPanel({
                     {demo.summary.bullets.map((line) => (
                       <li
                         key={line}
-                        className="border-l-[3px] border-bridge-sage pl-3 text-sm font-medium leading-relaxed text-bridge-ink"
+                        className="border-s-[3px] border-bridge-sage ps-3 text-sm font-medium leading-relaxed text-bridge-ink"
                       >
                         {line}
                       </li>
@@ -198,7 +203,7 @@ export function ScreenplayDemoPanel({
             {demo.rewrite ? (
               <div className="space-y-2 rounded-xl border border-bridge-mist bg-bridge-cream p-3">
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-bridge-stone">
-                  {names[demo.rewrite.participant === "him" ? "a" : "b"]} wrote · only they see this
+                  {t.demo.wrote.replaceAll("{name}", names[demo.rewrite.participant === "him" ? "a" : "b"])}
                 </p>
                 <p className="text-sm leading-relaxed text-bridge-stone line-through decoration-bridge-stone/40">
                   {demo.rewrite.raw}
@@ -206,7 +211,7 @@ export function ScreenplayDemoPanel({
                 {demo.rewrite.stage === "mediated" ? (
                   <>
                     <p className="pt-1 text-[10px] font-semibold uppercase tracking-wide text-bridge-sage">
-                      ✦ What {names[demo.rewrite.participant === "him" ? "b" : "a"]} will read
+                      {t.demo.willRead.replace("{name}", names[demo.rewrite.participant === "him" ? "b" : "a"])}
                     </p>
                     <p className="rounded-lg border border-bridge-sage/30 bg-white px-3 py-2 text-sm leading-relaxed text-bridge-ink">
                       {demo.rewrite.mediated}
@@ -259,7 +264,7 @@ export function ScreenplayDemoPanel({
               <Card className="relative z-10 w-full max-w-sm border-bridge-mist shadow-bridge-lift">
                 <CardContent className="space-y-3 p-6 text-center">
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-bridge-sageMuted">
-                    Invitation
+                    {t.demo.invitation}
                   </p>
                   <p className="font-display text-2xl text-bridge-ink">{demo.invite.title}</p>
                   {demo.invite.subtitle ? (
@@ -283,7 +288,7 @@ export function ScreenplayDemoPanel({
             <div
               role="dialog"
               aria-modal="true"
-              aria-label="Demo title"
+              aria-label={demo.screenTitle.title}
               style={{
                 position: "fixed",
                 inset: 0,
@@ -316,7 +321,7 @@ export function ScreenplayDemoPanel({
             <div
               role="dialog"
               aria-modal="true"
-              aria-label="Demo closing"
+              aria-label={demo.endCard.title}
               style={{
                 position: "fixed",
                 inset: 0,
@@ -356,7 +361,20 @@ export function ScreenplayDemoPanel({
                     {demo.endCard.subtitle}
                   </p>
                 ) : null}
-                {demo.endCard.cta ? (
+                {demo.endCard.cta && !fillParent ? (
+                  <div className="mt-8 flex flex-col items-center gap-3">
+                    <Button asChild size="lg" variant="secondary">
+                      <Link href="/create">{t.hero.ctaStart}</Link>
+                    </Button>
+                    <Button type="button" variant="ghost" className="text-white hover:bg-white/10 hover:text-white" onClick={demo.replay}>
+                      {t.demo.replay}
+                    </Button>
+                    <Link href="/" className="text-sm text-white/80 underline underline-offset-4">
+                      {t.room.leave.home}
+                    </Link>
+                  </div>
+                ) : null}
+                {demo.endCard.cta && fillParent ? (
                   <p className="mt-8 text-sm font-semibold leading-snug" style={{ color: "#ffffff", textShadow: "0 1px 4px rgba(0,0,0,0.65)" }}>
                     {demo.endCard.cta}
                   </p>

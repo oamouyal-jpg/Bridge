@@ -1,3 +1,4 @@
+import { keepAmounts } from "./amounts";
 import { completeJson, guideModelName, isAiConfigured } from "./ai";
 import { GROUP_MEDIATION_SYSTEM_APPEND } from "./group-mediation";
 import { localeSystemInstruction } from "./i18n/server-locale";
@@ -22,6 +23,8 @@ Your task is to translate the raw message into a shared message that:
 - sounds human, direct, emotionally real, and understandable
 
 Style rules for the mediated message:
+- If the raw message is already calm, return it word for word (fix only obvious typos). Don't polish.
+- A short answer stays short and means the same: "Dishes, yeah" stays "Dishes, yeah." When you are given the question it answers, use it only to understand who and what the answer is about. If they describe how someone ELSE felt, never turn it into their own feeling.
 - Keep the sender's specifics (names, events, "this weekend", "the dishes"). Concrete beats abstract.
 - Keep it about as long as the raw message, never more than ~1.3x. Short raw messages get short rewrites.
 - Sound like the sender on a good day, not like a counselor. Plain everyday words, contractions, their register.
@@ -31,7 +34,7 @@ Style rules for the mediated message:
 
 Never include assumptions about the other person's motives unless explicitly framed as the sender's own perception.
 Prefer first-person language.
-Never add a fact, feeling or event that is not in the raw message.
+Never add a fact, feeling or event that is not in the raw message. Copy every number, amount, date and currency exactly as written: "4000" stays "4000", never "$4000" or "4,000 dollars". If no currency was written, do not add one.
 Do not mention analysis or labels in the mediated message itself.
 
 Modes:
@@ -60,6 +63,8 @@ export type MediationOutput = {
   detectedIntent: string;
   escalationRisk: number;
   analysis: MessageAnalysis;
+  /** Numbers in the rewrite that the sender never wrote. */
+  addedAmounts?: string[];
 };
 
 /** Optional context when the room has more than two people. */
@@ -77,6 +82,8 @@ export async function mediatePrivateMessage(input: {
   mode: TranslationMode;
   room?: MediationGroupRoomContext;
   locale?: Locale;
+  /** Bridge's question in the shared conversation that this answers, if any. */
+  question?: string;
 }): Promise<MediationOutput> {
   const raw = input.raw.trim();
   if (!raw) throw new Error("Message is empty.");
@@ -111,6 +118,7 @@ export async function mediatePrivateMessage(input: {
   const userParts = [
     `Translation mode: ${input.mode}`,
     "",
+    ...(input.question ? [`The question it probably answers, already visible to everyone: ${input.question}`, ""] : []),
     "Raw private message:",
     raw,
   ];
@@ -129,7 +137,7 @@ export async function mediatePrivateMessage(input: {
 
   const user = userParts.join("\n");
 
-  const res = await completeJson<{
+  type Res = {
     mediatedMessage?: string;
     detectedIntent?: string;
     escalationRisk?: number;
@@ -140,7 +148,18 @@ export async function mediatePrivateMessage(input: {
       intent?: unknown;
       intensity?: unknown;
     };
-  }>(system, user, { model: guideModelName() });
+  };
+  let res = await completeJson<Res>(system, user, { model: guideModelName() });
+  let kept = keepAmounts(raw, String(res.mediatedMessage ?? "").trim());
+  // A number the sender never wrote is an invented fact: ask once more, then leave it for the sender to see.
+  if (kept.added.length > 0) {
+    res = await completeJson<Res>(
+      system,
+      `${user}\n\nYour previous draft contained numbers that are not in the raw message: ${kept.added.join(", ")}. Use only the numbers in the raw message.`,
+      { model: guideModelName() }
+    );
+    kept = keepAmounts(raw, String(res.mediatedMessage ?? "").trim());
+  }
 
   const detectedIntent = String(res.detectedIntent ?? "").trim() || "express experience";
   const intensityRaw = Number(res.analysis?.intensity ?? res.escalationRisk ?? 5);
@@ -153,7 +172,8 @@ export async function mediatePrivateMessage(input: {
   };
 
   return {
-    mediatedMessage: String(res.mediatedMessage ?? "").trim() || raw,
+    mediatedMessage: kept.text || raw,
+    addedAmounts: kept.added,
     detectedIntent,
     escalationRisk: Math.min(10, Math.max(1, Number(res.escalationRisk ?? 5))),
     analysis,

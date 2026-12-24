@@ -3,7 +3,7 @@ import { currentAccount, linkParticipant } from "@/lib/accounts";
 import { saveRoomAggregate } from "@/lib/store";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
 import { findSeat } from "@/lib/participant-auth";
-import { getAggregate, joinRoom, resolveRoomIdFromCode } from "@/lib/room-service";
+import { getAggregate, joinRoom, RoomEndedError, resolveRoomIdFromCode } from "@/lib/room-service";
 
 export async function POST(
   request: Request,
@@ -43,6 +43,7 @@ export async function POST(
     void _omit;
     return NextResponse.json({ room, participant: publicParticipant, token });
   } catch (e) {
+    if (e instanceof RoomEndedError) return NextResponse.json({ error: e.message, code: "ENDED" }, { status: 409 });
     const msg = e instanceof Error ? e.message : "Could not join.";
     const status = msg.includes("already") || msg.includes("full") ? 409 : 400;
     return NextResponse.json({ error: msg }, { status });

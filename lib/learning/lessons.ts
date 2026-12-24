@@ -85,6 +85,23 @@ function describe(e: LearningEvent): string {
   }
 }
 
+/**
+ * A guideline must never carry someone's own words into another conversation.
+ * The prompt asks for that; this enforces it: no run of four words from the feedback.
+ */
+export function quotesFeedback(rule: string, evidence: LearningEvent[]): boolean {
+  const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}'’]+/gu) ?? [];
+  const said = evidence
+    .flatMap((e) => {
+      if (e.type === "rewrite") return [e.proposed, e.final];
+      if (e.type === "message_rating") return [e.text];
+      return [e.type === "session_rating" ? e.comment : e.note];
+    })
+    .map((s) => ` ${words(s ?? "").join(" ")} `);
+  const w = words(rule);
+  return w.some((_, i) => i + 4 <= w.length && said.some((s) => s.includes(` ${w.slice(i, i + 4).join(" ")} `)));
+}
+
 let distilling = false;
 
 /**
@@ -119,7 +136,7 @@ export async function maybeDistill(force = false): Promise<LessonsState | undefi
     const lessons = (Array.isArray(res.guidelines) ? res.guidelines : [])
       .filter((g) => typeof g === "string" || Number((g as { evidence?: unknown })?.evidence) >= 2)
       .map((g) => String(typeof g === "string" ? g : ((g as { rule?: unknown })?.rule ?? "")).trim())
-      .filter((g) => g.length > 0 && g.length <= 220)
+      .filter((g) => g.length > 0 && g.length <= 220 && !quotesFeedback(g, evidence))
       .slice(0, MAX_LESSONS);
     if (lessons.length === 0 && !state?.lessons.length) return state;
 

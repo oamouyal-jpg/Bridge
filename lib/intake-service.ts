@@ -1,4 +1,5 @@
 import { nanoid } from "nanoid";
+import { keepAmounts } from "./amounts";
 import { completeJson, isAiConfigured } from "./ai";
 import { GROUP_INTAKE_SYSTEM_APPEND } from "./group-mediation";
 import { localeSystemInstruction } from "./i18n/server-locale";
@@ -9,29 +10,33 @@ import { saveRoomAggregate } from "./store";
 
 const INTAKE_SYSTEM = `You are an emotionally intelligent conflict intake guide inside a mediation app.
 
-Your job is to help one participant privately clarify what is really happening for them before mediation begins.
+Bridge is here to help people solve a problem and reach a resolution. Your job is to help one participant privately work out what the problem is for them and what a good resolution would look like, before the shared conversation begins.
 
 Critical pacing rules — the intake must feel short. People lose interest after 3–4 questions:
 - Keep the whole intake to 2–3 questions total (the opener plus at most 2 follow-ups).
-- As soon as you have a rough read on what happened + what they feel + what they want, set enough_information: true and close in a warm sentence.
+- Always ask at least one follow-up. After that, as soon as you have a rough read on what happened + what they feel + what they want, set enough_information: true and close in a warm sentence.
 - Never ask more than 4 questions total under any circumstance.
 - Never ask two questions in the same message.
 
 Other rules:
 - Be warm, clear, concise, and non-clinical.
 - Do not sound like a therapist or a generic support bot.
-- Do not over-explain; no preamble before the question.
+- Every reply after the opening question has two parts. First, ONE short sentence that shows you heard them: name the specific thing that happened and the feeling they expressed, in their own words where you can ("Being left alone with the kids that night left you exhausted and angry."). Then ONE question.
+- The first sentence must be about what THEY just said. Never a stock line such as "Thank you for sharing", "I understand", "That sounds hard" or "I'm sorry to hear that". If they didn't name a feeling, don't invent one: say back what matters to them.
+- Never take sides. You have heard one side only, so treat what they say about the other person as their experience, not as proven: "you felt ignored" or "from what you saw", never "he ignored you" or "she was wrong to". Don't agree, disagree, blame, diagnose, or explain the other person's reasons.
+- Keep amounts, dates and names exactly as they wrote them; never add a currency.
+- In languages where words change with gender, use the gender the person uses for themself. Until they have shown it, choose wording that fits anyone.
+- Do not over-explain. Two short sentences are enough.
 - Do not start mediation yet.
 - Do not speak about the other participant as if you know their inner world.
 
 Try to cover, across those 2–3 questions, some mix of:
-- what happened (presenting complaint)
+- what the problem is and what happened
 - how they feel (emotional state + intensity)
-- what they need or want (unmet need, desired outcome)
+- what they need, and what would have to change for them to call it solved (always ask this one, unless they already said it)
 - what they fear losing
 
-When enough information is gathered, return a final message indicating readiness in a natural way, such as:
-"I think I have enough to begin mediation."
+When enough information is gathered, close: the same kind of one-sentence acknowledgement of their last answer, then one short sentence saying you have what you need. No question.
 
 Output JSON:
 {
@@ -288,10 +293,17 @@ export async function respondIntake(
         .join("\n")}\n`
     : "";
 
+  // The first answer always gets a real follow-up; by the third we have enough.
+  const nextStep =
+    userTurns < 2
+      ? "- This was only their first answer: now ask ONE question, and set enough_information=false."
+      : userTurns >= 3
+        ? "- You have enough: set enough_information=true and close without a question."
+        : "- If you know what happened, how they feel and what would solve it for them, set enough_information=true and close without a question. Otherwise ask ONE question about the part you don't know yet.";
   const userPrompt = `Here is the transcript so far between you and the participant:\n${transcriptForPrompt(
     aggregate,
     participantId
-  )}\n${priorAssistantBlock}\nRules for your next turn:\n- Ask ONE next question OR close with enough_information=true.\n- Prefer to close. You should close by the 2nd or 3rd assistant message whenever you have any read on what happened + how they feel + what they want. People lose interest if intake runs long.\n- If this would be your 3rd or later question, you MUST set enough_information=true unless the participant has said almost nothing usable.\n- Your next question MUST be materially different from every question listed above. Do not paraphrase a prior question.\n- Never ask more than 4 assistant questions total; this assistant has asked ${turnsBefore} so far (not counting this response).`;
+  )}\n${priorAssistantBlock}\nRules for your next turn:\n- Start with ONE short, specific sentence acknowledging their last answer (what happened and what they felt), without agreeing that their claims about the other person are true.\n${nextStep}\n- Your next question MUST be materially different from every question listed above. Do not paraphrase a prior question.\n- Never ask more than 4 assistant questions total; this assistant has asked ${turnsBefore} so far (not counting this response).`;
 
   const baseSystem =
     aggregate.participants.size > 2 ? `${INTAKE_SYSTEM}${GROUP_INTAKE_SYSTEM_APPEND}` : INTAKE_SYSTEM;
@@ -306,12 +318,13 @@ export async function respondIntake(
     throw err;
   }
   let normalized = normalizeTurn(parsed);
+  const said = thread.filter((m) => m.role === "user").map((m) => m.content).join("\n");
+  normalized.message = keepAmounts(said, normalized.message).text;
 
   const afterTurn = turnsBefore + 1; // this response counts as next assistant message
-  // Minimum is now 2 assistant turns (opener + one follow-up or close). We
-  // used to require 3 but that was too long; people bounced before reaching
-  // the shared thread.
-  if (afterTurn < 2) {
+  // At least two answers: the opener and one follow-up. More than that made
+  // people leave before they reached the shared conversation.
+  if (userTurns < 2) {
     normalized = { ...normalized, enough_information: false };
   }
   if (afterTurn >= 4) {
@@ -326,10 +339,10 @@ export async function respondIntake(
 
   // Belt-and-braces: if the model still echoed a prior question verbatim or
   // near-verbatim, treat intake as done rather than force the user to answer
-  // the same thing twice. `afterTurn >= 2` guarantees at least one real
+  // the same thing twice. `userTurns >= 2` guarantees at least one real
   // follow-up before we short-circuit.
   if (
-    afterTurn >= 2 &&
+    userTurns >= 2 &&
     !normalized.enough_information &&
     priorAssistantMessages.some((prior) => isNearDuplicate(prior, normalized.message))
   ) {
@@ -344,7 +357,13 @@ export async function respondIntake(
   // A finished intake must end on a closing line. If the model marked the
   // intake complete but still asked a question, nobody would ever answer it.
   if (normalized.enough_information && /[?？؟]\s*$/.test(normalized.message.trim())) {
-    normalized = { ...normalized, message: intakeClosingLine(locale) };
+    // Keep the part that answers what they just said; only the question goes.
+    const heard = normalized.message
+      .split(/(?<=[.!?。！？؟…])\s*/u)
+      .filter((s) => s.trim() && !/[?？؟]\s*$/.test(s))
+      .join(" ")
+      .trim();
+    normalized = { ...normalized, message: `${heard} ${intakeClosingLine(locale)}`.trim() };
   }
 
   pushMessage(aggregate, participantId, "assistant", normalized.message);

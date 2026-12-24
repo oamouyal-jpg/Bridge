@@ -1,6 +1,6 @@
 import type { PaymentProductType } from "./types";
 import type { RoomAggregate } from "./store";
-import { ROOM_PARTICIPANT_CAP_MIN, suggestedMaxParticipants } from "./room-capacity";
+import { DEFAULT_PARTICIPANTS, ROOM_PARTICIPANT_CAP_MIN } from "./room-capacity";
 import { saveRoomAggregate } from "./store";
 import { isFreeMode } from "./free-mode";
 
@@ -74,7 +74,8 @@ export function migrateMonetizationFields(agg: RoomAggregate): void {
     !Number.isFinite(agg.room.maxParticipants) ||
     agg.room.maxParticipants < ROOM_PARTICIPANT_CAP_MIN
   ) {
-    agg.room.maxParticipants = suggestedMaxParticipants(agg.room.category);
+    // Old rooms without a size: never make it smaller than the people already in it.
+    agg.room.maxParticipants = Math.max(DEFAULT_PARTICIPANTS, agg.participants.size);
     dirty = true;
   }
   if (agg.room.category === "relationship" && agg.room.maxParticipants !== 2) {

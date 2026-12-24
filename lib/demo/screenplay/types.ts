@@ -19,7 +19,6 @@ export type ScreenplayStep =
       id: string;
       durationMs: number;
       participant: Exclude<ScreenplayParticipantId, "bridge">;
-      label: string;
     }
   | {
       type: "userMessage";

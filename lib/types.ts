@@ -40,6 +40,8 @@ export type Room = {
   entitlements: RoomEntitlements;
   /** Set when the session summary is generated; the follow-up check-in is timed from here. */
   completedAt?: string;
+  /** Someone asked to finish. It ends only when everyone still in the room has agreed. */
+  endRequest?: { by: string; at: string; agreed: string[]; declinedBy?: string };
 };
 
 /**
@@ -55,7 +57,91 @@ export type FacilitatorMove =
   | "name_pattern"
   | "move_to_request"
   | "agreement"
-  | "safety";
+  | "safety"
+  | GuideAction;
+
+/** The road to a resolution: what happened, impact, needs, options, agreement. */
+export type GuideStage = 1 | 2 | 3 | 4 | 5;
+
+/** What Bridge does after a message. Chosen by the app (lib/guide/decide.ts), never by the AI. */
+export type GuideAction =
+  | "account" // ask for their side of what happened
+  | "impact" // ask how it affected them
+  | "need" // ask what matters underneath
+  | "idea" // ask for their own idea
+  | "mirror" // ask them to say what they understood
+  | "confirm" // ask whether they were understood
+  | "options" // offer 2-3 suggestions
+  | "react" // ask what would work about the suggestions
+  | "specific" // turn a vague promise into an action
+  | "loop" // name a repeating argument
+  | "slow" // slow down, offer a break
+  | "pause" // someone wants to stop: that is a fine outcome
+  | "draft" // the points to accept, change or decline
+  | "open_point" // look at a point that is still open
+  | "wrap" // nothing left to ask
+  | "hold" // someone may be unsafe: no steering
+  | "quiet";
+
+/** Where a room is on the road to a resolution. Kept on the server; people only see the stage. */
+export type GuideState = {
+  stage: GuideStage;
+  /** Stage number -> who has been heard on it. */
+  heard: Record<string, string[]>;
+  /** "stage:person" -> answers given that didn't cover it. */
+  attempts: Record<string, number>;
+  /** Person -> how far they are with saying back what they understood from `about`. */
+  mirrors: Record<string, { about: string; tries: number; state: "asked" | "said" | "ok" }>;
+  /** Bridge's question nobody has answered yet. */
+  asked?: { id: string; action: GuideAction; stage: GuideStage };
+  /** After going back: who still has to respond to what is new. */
+  owe: string[];
+  backs: number;
+  /** Heat (0-3) of the latest messages, newest last. */
+  heat: number[];
+  /** Messages handled since Bridge last slowed things down / named a loop. */
+  sinceSlow: number;
+  sinceLoop: number;
+  /** Person -> times they repeated the same argument since Bridge last named it. */
+  repeats: Record<string, number>;
+  slowed: number;
+  specifics: number;
+  /** Turns in a row in which Bridge stayed quiet. */
+  quiet: number;
+  /** Someone said yes to another person's specific proposal. */
+  deal?: boolean;
+  optionsOffered?: boolean;
+  reacted: string[];
+  /** Rounds spent on points that are still open. */
+  openRounds: number;
+  /** The set of answers Bridge already responded to. */
+  pointsSeen?: string;
+  professional?: boolean;
+  /** The last message Bridge has dealt with, whether or not it spoke. */
+  after?: string;
+};
+
+/** One point of the agreement. `answers` are private and never leave the server. */
+export type AgreementPoint = {
+  id: string;
+  text: string;
+  ifSlips?: string;
+  version: number;
+  /** Everyone whose yes it needs. */
+  voters: string[];
+  answers: Record<string, { choice: "accept" | "decline"; at: string }>;
+  /** Set when everyone accepted this wording. */
+  finalAt?: string;
+};
+
+export type ClientPoint = Pick<AgreementPoint, "id" | "text" | "ifSlips" | "version"> & {
+  status: "waiting" | "final" | "open";
+  myAnswer?: "accept" | "decline";
+  /** Everyone has to answer again because the wording changed. */
+  changed: boolean;
+};
+
+export type PointCheck = "yes" | "partly" | "no";
 
 /** One of Bridge's own turns in the shared conversation. */
 export type FacilitatorTurn = {
@@ -69,6 +155,8 @@ export type FacilitatorTurn = {
   addressedTo?: string;
   /** Shown to everyone in the room. */
   text: string;
+  /** Bridge's own ideas, always shown as suggestions. */
+  options?: string[];
   /** participantId -> private coaching only that person sees. Stripped per viewer. */
   privateHints?: Record<string, string>;
 };
@@ -86,6 +174,8 @@ export type ParticipantFeedback = {
   sessionComment?: string;
   sessionRatedAt?: string;
   followUp?: { outcome: FollowUpOutcome; note?: string; at: string };
+  /** Agreement point -> did it happen? */
+  points?: Record<string, PointCheck>;
   /** Abandoned rewrite previews logged so far (capped to keep the learning data honest). */
   discards?: number;
 };
@@ -145,6 +235,8 @@ export type Participant = {
   joinedAt: string;
   translationMode: TranslationMode;
   intakeCompleted: boolean;
+  /** Set when they chose to leave. They keep their seat and can come back. */
+  leftAt?: string;
   /** Email account this participant is linked to (lib/accounts.ts). Never sent to other participants. */
   accountId?: string;
 };
@@ -283,6 +375,12 @@ export type RealityCheckResult = {
 };
 
 export type SessionDebrief = {
+  /** Only what everyone said yes to. Missing on older summaries. */
+  agreed?: string[];
+  /** What was discussed or drafted but not accepted by everyone. */
+  stillOpen?: string[];
+  /** Legal or major money matters came up. */
+  professional?: boolean;
   whatEachSideNeeds: string[];
   coreStruggle: string;
   misunderstandings: string[];
@@ -290,6 +388,8 @@ export type SessionDebrief = {
   repairMessage?: string;
   boundaryMessage?: string;
   closureMessage?: string;
+  /** Fewer than two people wrote, so there is nothing two-sided to sum up. */
+  oneSided?: boolean;
 };
 
 /** Observable interaction patterns only — never a diagnosis or person-label. */

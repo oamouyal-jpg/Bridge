@@ -1,7 +1,7 @@
 "use client";
 
 import { Bell } from "lucide-react";
-import type { Participant, RoomStatus } from "@/lib/types";
+import type { Participant } from "@/lib/types";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 
 type OtherLite = { displayName: string; intakeCompleted: boolean };
@@ -10,17 +10,14 @@ type OtherLite = { displayName: string; intakeCompleted: boolean };
  * Lets each person see when others are still in private background intake — no content leaked.
  */
 export function IntakePartnerStatusBanner({
-  roomStatus,
   me,
   others,
 }: {
-  roomStatus: RoomStatus;
   me?: Participant;
   others?: OtherLite[];
 }) {
   const { t } = useBridgeLocale();
   const p = t.panels;
-  if (roomStatus !== "intake_in_progress") return null;
   if (!others?.length) return null;
 
   const meDone = Boolean(me?.intakeCompleted);

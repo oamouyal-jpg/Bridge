@@ -77,11 +77,6 @@ function HomeFooter() {
                     {t.nav.demo}
                   </Link>
                 </li>
-                <li>
-                  <Link href="/download" className={linkClass}>
-                    {t.nav.getApp}
-                  </Link>
-                </li>
               </ul>
             </div>
           </div>
@@ -99,6 +94,20 @@ function HomeFooter() {
   );
 }
 
+/** The founder's own words. Stays hidden until there is text for it. */
+function WhySection() {
+  const { t } = useBridgeLocale();
+  if (!t.why.body) return null;
+  return (
+    <section className="px-4 pb-20 sm:px-6">
+      <div className="mx-auto max-w-2xl">
+        <h2 className="bridge-heading-display text-2xl sm:text-3xl">{t.why.title}</h2>
+        <p className="mt-4 whitespace-pre-line text-base leading-relaxed text-bridge-stone">{t.why.body}</p>
+      </div>
+    </section>
+  );
+}
+
 export function HomeMarketingShell() {
   return (
     <>
@@ -107,6 +116,7 @@ export function HomeMarketingShell() {
         <HomeRooms />
         <LandingHero />
         <FeatureCards />
+        <WhySection />
         <section className="px-4 pb-20 sm:px-6">
           <div className="mx-auto max-w-2xl">
             <ShareAppLink />

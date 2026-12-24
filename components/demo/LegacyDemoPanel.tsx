@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { DEMO_OPTIONS } from "@/lib/demo/demo-registry";
+import { demoOptions } from "@/lib/demo/demo-registry";
 import { getScriptById } from "@/lib/demo/scripts";
 import { defaultCoupleScript } from "@/lib/demo/scripts/defaultCouple";
 import { useDemoPlayback } from "@/lib/demo/useDemoPlayback";
@@ -104,7 +104,7 @@ export function LegacyDemoPanel({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <label className="sr-only" htmlFor="demo-script-legacy">
-              Demo script
+              {t.demo.choose}
             </label>
             <select
               id="demo-script-legacy"
@@ -112,14 +112,14 @@ export function LegacyDemoPanel({
               onChange={(e) => onSelectId(e.target.value)}
               className="rounded-full border border-bridge-mist bg-white px-3 py-2 text-xs text-bridge-ink outline-none ring-bridge-sage focus-visible:ring-2"
             >
-              {DEMO_OPTIONS.map((o) => (
+              {demoOptions(t).map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.label}
                 </option>
               ))}
             </select>
             <Button type="button" variant="secondary" className="text-xs" onClick={demo.replay}>
-              Replay
+              {t.demo.replay}
             </Button>
             <Button type="button" variant="ghost" className="text-xs" asChild>
               <Link href="/">{t.room.header.exit}</Link>
@@ -136,7 +136,7 @@ export function LegacyDemoPanel({
             </>
           ) : null}
           {demo.isComplete ? (
-            <span className="mt-1 block text-bridge-sage">— End of demo</span>
+            <span className="mt-1 block text-bridge-sage">{t.demo.finished}</span>
           ) : null}
         </p>
 
@@ -161,7 +161,7 @@ export function LegacyDemoPanel({
                       {demo.summary.bullets.map((line) => (
                         <li
                           key={line}
-                          className="border-l-[3px] border-bridge-sage pl-3 text-sm font-medium leading-relaxed text-bridge-ink"
+                          className="border-s-[3px] border-bridge-sage ps-3 text-sm font-medium leading-relaxed text-bridge-ink"
                         >
                           {line}
                         </li>

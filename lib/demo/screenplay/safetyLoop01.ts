@@ -25,7 +25,7 @@ export const safetyLoop01: ScreenplayManifest = {
     },
 
     // — Daniel, alone with Bridge —
-    { type: "privateSessionStart", id: "a_start", durationMs: 1000, participant: "him", label: "Daniel · private session" },
+    { type: "privateSessionStart", id: "a_start", durationMs: 1000, participant: "him" },
     {
       type: "userMessage",
       id: "a_1",
@@ -56,7 +56,7 @@ export const safetyLoop01: ScreenplayManifest = {
     },
 
     // — Maya, alone with Bridge —
-    { type: "privateSessionStart", id: "b_start", durationMs: 1000, participant: "her", label: "Maya · private session" },
+    { type: "privateSessionStart", id: "b_start", durationMs: 1000, participant: "her" },
     {
       type: "userMessage",
       id: "b_1",

@@ -5,11 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Briefcase } from "lucide-react";
 import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 
-/** Step bodies are written as continuations ("— privately, ..."); show them as sentences. */
-function capitalize(text: string) {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
 export function FeatureCards() {
   const { t } = useBridgeLocale();
   const f = t.features;
@@ -33,9 +28,7 @@ export function FeatureCards() {
                   {i + 1}
                 </span>
                 <h3 className="mt-5 text-base font-semibold text-bridge-ink">{step.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-bridge-stone">
-                  {capitalize(step.body.replace(/^—\s*/, ""))}
-                </p>
+                <p className="mt-2 text-sm leading-relaxed text-bridge-stone">{step.body}</p>
               </li>
             ))}
           </ol>
@@ -52,13 +45,7 @@ export function FeatureCards() {
               </div>
               <div className="max-w-2xl">
                 <p className="text-xl font-semibold tracking-tight">{f.workplaceTitle}</p>
-                <p className="mt-2 text-sm leading-relaxed text-white/75">
-                  {f.wp2a}
-                  <strong className="font-semibold text-white">{f.wp2bResolution}</strong>
-                  {f.wp2c}
-                  <strong className="font-semibold text-white">{f.wp2dWorkplace}</strong>
-                  {f.wp2e}
-                </p>
+                <p className="mt-2 text-sm leading-relaxed text-white/75">{f.workplaceBody}</p>
               </div>
             </div>
             <Button asChild size="lg" variant="secondary" className="shrink-0 border-transparent">

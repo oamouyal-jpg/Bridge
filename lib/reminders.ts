@@ -2,6 +2,7 @@ import { accountFromOptOutToken, allSavedSeats, findAccount, reminderOptOutToken
 import { sendEmail, simpleEmailHtml } from "./email";
 import { isFollowUpDue } from "./follow-up";
 import { getMessages, isLocale, isRtlLocale } from "./i18n";
+import { isReady, presentIds, syncAndSave } from "./readiness";
 import { getOrCreateAggregate, saveRoomAggregate, type RoomAggregate } from "./store";
 
 /**
@@ -60,6 +61,7 @@ export type ReminderKind = "turn" | "ready" | "followup";
 function dueReminder(agg: RoomAggregate, participantId: string, now: number): { kind: ReminderKind; key: string } | undefined {
   const sent = new Set(agg.remindersSent?.[participantId] ?? []);
   const status = agg.room.status;
+  if (agg.participants.get(participantId)?.leftAt) return undefined;
 
   if (status === "completed") {
     if (isFollowUpDue(agg.room, now) && !agg.feedbackByParticipant?.[participantId]?.followUp && !sent.has("followup")) {
@@ -70,7 +72,10 @@ function dueReminder(agg: RoomAggregate, participantId: string, now: number): { 
 
   if (!isAway(agg.room.id, participantId, now)) return undefined;
 
-  if ((status === "ready_for_mediation" || status === "active") && agg.sharedMessages.length === 0 && !sent.has("ready")) {
+  // Someone still in their own private chat has nothing to answer in the shared one yet.
+  if (!isReady(agg, participantId)) return undefined;
+  const everyoneReady = presentIds(agg).every((id) => isReady(agg, id));
+  if (((status === "ready_for_mediation" && everyoneReady) || status === "active") && agg.sharedMessages.length === 0 && !sent.has("ready")) {
     // Don't double up with a turn reminder for the opening question.
     const opening = agg.facilitatorTurns?.[0];
     if (!(opening && sent.has(`turn:${opening.id}`))) return { kind: "ready", key: "ready" };
@@ -79,8 +84,10 @@ function dueReminder(agg: RoomAggregate, participantId: string, now: number): { 
   if (status === "active") {
     const turn = agg.facilitatorTurns?.at(-1);
     if (!turn) return undefined;
+    // Nothing to answer: Bridge only said that they can finish or pause.
+    if (turn.move === "wrap" || turn.move === "pause" || turn.move === "hold") return undefined;
     const askedMe = !turn.addressedTo || turn.addressedTo === participantId;
-    const answered = agg.sharedMessages.some((m) => m.sourceParticipantId === participantId && m.createdAt > turn.createdAt);
+    const answered = turn.move === "draft" ? (agg.agreementPoints ?? []).every((p) => p.answers[participantId]) : agg.sharedMessages.some((m) => m.sourceParticipantId === participantId && m.createdAt > turn.createdAt);
     const key = `turn:${turn.id}`;
     if (!askedMe || answered || sent.has(key)) return undefined;
     if (now - new Date(turn.createdAt).getTime() < TURN_AFTER()) return undefined;
@@ -135,6 +142,7 @@ export async function runReminderSweep(now = Date.now()): Promise<{ sent: { room
       const agg = getOrCreateAggregate(seat.roomId);
       const me = agg?.participants.get(seat.participantId);
       if (!agg || !me || me.accountId !== account.id) continue;
+      syncAndSave(agg);
       const due = dueReminder(agg, seat.participantId, now);
       if (!due) continue;
 

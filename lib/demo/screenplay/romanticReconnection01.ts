@@ -1,129 +1,39 @@
+import type { BridgeMessages } from "@/lib/i18n/schema";
 import type { ScreenplayManifest } from "./types";
 
-/** JSON-driven demo — romantic reconnection narrative (~35s). */
-export const romanticReconnection01: ScreenplayManifest = {
-  id: "romantic_reconnection_01",
-  title: "Romantic Reconnection",
-  category: "romantic",
-  durationSeconds: 35,
-  autoplay: true,
-  steps: [
-    {
-      type: "screenTitle",
-      id: "title_1",
-      durationMs: 2200,
-      title: "We didn’t stop loving each other.",
-      subtitle: "We stopped understanding each other.",
+export const ROMANTIC_RECONNECTION_ID = "romantic_reconnection_01";
+
+/** The example people see first: from hurt to a small agreement, in the viewer's language. */
+export function romanticReconnection(t: BridgeMessages): ScreenplayManifest {
+  const f = t.demo.film;
+  return {
+    id: ROMANTIC_RECONNECTION_ID,
+    title: f.title,
+    category: "romantic",
+    durationSeconds: 62,
+    autoplay: true,
+    steps: [
+      { type: "screenTitle", id: "title_1", durationMs: 2600, title: f.open1, subtitle: f.open2 },
+      { type: "privateSessionStart", id: "private_a_start", durationMs: 800, participant: "him" },
+      { type: "userMessage", id: "private_a_msg", durationMs: 4200, participant: "him", message: f.him1 },
+      { type: "aiMessage", id: "private_a_ai", durationMs: 5200, participant: "bridge", message: f.himAi },
+      { type: "privateSessionStart", id: "private_b_start", durationMs: 800, participant: "her" },
+      { type: "userMessage", id: "private_b_msg", durationMs: 4200, participant: "her", message: f.her1 },
+      { type: "aiMessage", id: "private_b_ai", durationMs: 5000, participant: "bridge", message: f.herAi },
+      { type: "inviteState", id: "invite_1", durationMs: 2000, title: f.ready, subtitle: f.opening },
+      { type: "aiMessage", id: "ask_1", durationMs: 3600, participant: "bridge", message: f.ask1 },
+      { type: "rewrite", id: "rewrite_1", durationMs: 9000, participant: "him", raw: f.raw, mediated: f.mediated },
+      { type: "jointMessage", id: "joint_her_1", durationMs: 4200, participant: "her", message: f.her2 },
+      { type: "aiMessage", id: "ask_2", durationMs: 4000, participant: "bridge", message: f.ask2 },
+      { type: "jointMessage", id: "joint_her_2", durationMs: 3400, participant: "her", message: f.her3 },
+      { type: "jointMessage", id: "joint_him_2", durationMs: 3000, participant: "him", message: f.him2 },
+      { type: "bridgeSummary", id: "agreed", durationMs: 5600, title: f.agreed, bullets: [f.deal] },
+      { type: "endCard", id: "end_1", durationMs: 3000, title: f.end1, subtitle: f.end2, brand: "Bridge", cta: f.cta },
+    ],
+    participants: {
+      him: { id: "him", displayName: t.story.daniel, role: "participantA" },
+      her: { id: "her", displayName: t.story.maya, role: "participantB" },
+      bridge: { id: "bridge", displayName: "Bridge", role: "mediator" },
     },
-    {
-      type: "privateSessionStart",
-      id: "private_a_start",
-      durationMs: 1200,
-      participant: "him",
-      label: "Private session",
-    },
-    {
-      type: "userMessage",
-      id: "private_a_msg_1",
-      durationMs: 3200,
-      participant: "him",
-      message: "I feel like no matter what I do, it’s never enough for her… and I’m tired.",
-    },
-    {
-      type: "aiMessage",
-      id: "private_a_ai_1",
-      durationMs: 3600,
-      participant: "bridge",
-      message:
-        "It sounds like you're not just tired — you're feeling defeated, like you've lost before you even try.",
-    },
-    {
-      type: "privateSessionStart",
-      id: "private_b_start",
-      durationMs: 1200,
-      participant: "her",
-      label: "Private session",
-    },
-    {
-      type: "userMessage",
-      id: "private_b_msg_1",
-      durationMs: 3200,
-      participant: "her",
-      message:
-        "I feel like he’s not really there for me anymore… like I’m alone even when he’s with me.",
-    },
-    {
-      type: "aiMessage",
-      id: "private_b_ai_1",
-      durationMs: 3600,
-      participant: "bridge",
-      message: "You’re not just missing him — you’re grieving the closeness you used to feel.",
-    },
-    {
-      type: "inviteState",
-      id: "invite_1",
-      durationMs: 1800,
-      title: "Invite sent",
-      subtitle: "Starting shared session",
-    },
-    {
-      type: "bridgeSummary",
-      id: "summary_1",
-      durationMs: 5000,
-      title: "Before we begin…",
-      bullets: [
-        "One of you feels like you're never enough.",
-        "One of you feels alone even when together.",
-      ],
-      insight: "You’re both protecting yourselves… but missing each other.",
-    },
-    {
-      type: "bridgePrompt",
-      id: "prompt_1",
-      durationMs: 2000,
-      message: "Let’s speak from that place.",
-    },
-    {
-      type: "jointMessage",
-      id: "joint_msg_1",
-      durationMs: 3000,
-      participant: "him",
-      message: "I think I stopped trying because I felt like I was failing you anyway.",
-    },
-    {
-      type: "jointMessage",
-      id: "joint_msg_2",
-      durationMs: 3000,
-      participant: "her",
-      message: "I think I stopped opening up because I felt like you weren’t really there anymore.",
-    },
-    {
-      type: "jointMessage",
-      id: "joint_msg_3",
-      durationMs: 2400,
-      participant: "him",
-      message: "I didn’t realise you felt that alone…",
-    },
-    {
-      type: "jointMessage",
-      id: "joint_msg_4",
-      durationMs: 2400,
-      participant: "her",
-      message: "I didn’t realise you felt like you were failing…",
-    },
-    {
-      type: "endCard",
-      id: "end_1",
-      durationMs: 3200,
-      title: "You don’t need more arguments.",
-      subtitle: "You need understanding.",
-      brand: "Bridge",
-      cta: "Start the conversation differently",
-    },
-  ],
-  participants: {
-    him: { id: "him", displayName: "Him", role: "participantA" },
-    her: { id: "her", displayName: "Her", role: "participantB" },
-    bridge: { id: "bridge", displayName: "Bridge AI", role: "mediator" },
-  },
-};
+  };
+}

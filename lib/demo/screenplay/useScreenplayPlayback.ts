@@ -32,7 +32,6 @@ export type ScreenplayPlayback = {
   rewrite: null | { participant: Exclude<ScreenplayParticipantId, "bridge">; raw: string; mediated: string; stage: "raw" | "mediated" };
   pattern: null | { title: string; nodes: string[]; caption?: string; shown: number };
   stepIndex: number;
-  phaseLabel: string;
   isRunning: boolean;
   isComplete: boolean;
   replay: () => void;
@@ -59,7 +58,6 @@ export function useScreenplayPlayback(manifest: ScreenplayManifest): ScreenplayP
   const [rewrite, setRewrite] = useState<ScreenplayPlayback["rewrite"]>(null);
   const [pattern, setPattern] = useState<ScreenplayPlayback["pattern"]>(null);
   const [stepIndex, setStepIndex] = useState(0);
-  const [phaseLabel, setPhaseLabel] = useState("");
   const [isRunning, setIsRunning] = useState(true);
   const [isComplete, setIsComplete] = useState(false);
 
@@ -110,7 +108,6 @@ export function useScreenplayPlayback(manifest: ScreenplayManifest): ScreenplayP
     setRewrite(null);
     setPattern(null);
     setStepIndex(0);
-    setPhaseLabel("");
     setIsComplete(false);
 
     const typeUserMessage = async (
@@ -144,7 +141,6 @@ export function useScreenplayPlayback(manifest: ScreenplayManifest): ScreenplayP
 
         switch (step.type) {
           case "screenTitle": {
-            setPhaseLabel("Opening");
             setScreenTitle({ title: step.title, subtitle: step.subtitle });
             await waitUnlessCancelled(step.durationMs);
             setScreenTitle(null);
@@ -155,7 +151,6 @@ export function useScreenplayPlayback(manifest: ScreenplayManifest): ScreenplayP
             setSessionKind("private");
             activePrivate = step.participant;
             setPrivateParticipant(step.participant);
-            setPhaseLabel(step.label);
             if (step.participant === "her") {
               setMessages([]);
               setComposerText("");
@@ -168,7 +163,6 @@ export function useScreenplayPlayback(manifest: ScreenplayManifest): ScreenplayP
             setSessionKind("private");
             activePrivate = step.participant;
             setPrivateParticipant(step.participant);
-            setPhaseLabel("Private session");
             await withBudget(step.durationMs, async () => {
               await typeUserMessage(step.message, step.participant, step.durationMs);
             });
@@ -176,7 +170,6 @@ export function useScreenplayPlayback(manifest: ScreenplayManifest): ScreenplayP
           }
 
           case "aiMessage": {
-            setPhaseLabel("Private session");
             await withBudget(step.durationMs, async () => {
               setShowAssistantTyping(true);
               await waitUnlessCancelled(Math.min(640, Math.floor(step.durationMs * 0.18)));
@@ -192,14 +185,12 @@ export function useScreenplayPlayback(manifest: ScreenplayManifest): ScreenplayP
           }
 
           case "inviteState": {
-            setPhaseLabel("Invitation");
             setInvite({ title: step.title, subtitle: step.subtitle });
             await waitUnlessCancelled(step.durationMs);
             setInvite(null);
             setMessages([]);
             setComposerText("");
             setSessionKind("joint");
-            setPhaseLabel("Shared session");
             break;
           }
 
@@ -226,7 +217,6 @@ export function useScreenplayPlayback(manifest: ScreenplayManifest): ScreenplayP
           case "jointMessage": {
             setSessionKind("joint");
             setSummaryVisible(false);
-            setPhaseLabel("Guided exchange");
             await withBudget(step.durationMs, async () => {
               push({
                 id: nextId("j"),
@@ -241,7 +231,6 @@ export function useScreenplayPlayback(manifest: ScreenplayManifest): ScreenplayP
           case "rewrite": {
             setSessionKind("joint");
             setSummaryVisible(false);
-            setPhaseLabel("Bridge rewords the message");
             await withBudget(step.durationMs, async () => {
               // Type the raw draft into the composer…
               const perChar = Math.min(40, Math.max(12, Math.floor((step.durationMs * 0.3) / step.raw.length)));
@@ -273,7 +262,6 @@ export function useScreenplayPlayback(manifest: ScreenplayManifest): ScreenplayP
           }
 
           case "pattern": {
-            setPhaseLabel("Bridge names the pattern");
             setSummaryVisible(false);
             const per = Math.floor((step.durationMs * 0.6) / Math.max(step.nodes.length, 1));
             for (let n = 1; n <= step.nodes.length; n += 1) {
@@ -286,7 +274,6 @@ export function useScreenplayPlayback(manifest: ScreenplayManifest): ScreenplayP
           }
 
           case "endCard": {
-            setPhaseLabel("Closing");
             setEndCard({
               title: step.title,
               subtitle: step.subtitle,
@@ -354,7 +341,6 @@ export function useScreenplayPlayback(manifest: ScreenplayManifest): ScreenplayP
       rewrite,
       pattern,
       stepIndex,
-      phaseLabel,
       isRunning,
       isComplete,
       replay,
@@ -376,7 +362,6 @@ export function useScreenplayPlayback(manifest: ScreenplayManifest): ScreenplayP
       rewrite,
       pattern,
       stepIndex,
-      phaseLabel,
       isRunning,
       isComplete,
       replay,

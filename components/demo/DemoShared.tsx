@@ -1,5 +1,6 @@
 "use client";
 
+import { useBridgeLocale } from "@/components/i18n/BridgeLocaleProvider";
 import type { ChatMessage } from "@/lib/demo/types";
 import { cn } from "@/lib/utils";
 
@@ -9,7 +10,7 @@ export function TypingDots() {
   return (
     <div
       className="inline-flex items-center gap-1 rounded-2xl border border-bridge-mist bg-white px-3 py-2 shadow-sm"
-      aria-label="Bridge is reflecting"
+      aria-hidden
     >
       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-bridge-stone" />
       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-bridge-stone [animation-delay:120ms]" />
@@ -46,6 +47,7 @@ function DemoMessage({
   sessionKind: "private" | "joint";
   participantNames?: { a: string; b: string };
 }) {
+  const { t } = useBridgeLocale();
   const labelA = participantNames?.a ?? "You";
   const labelB = participantNames?.b ?? "Partner";
 
@@ -89,7 +91,7 @@ function DemoMessage({
               Bridge
             </p>
           ) : null}
-          <p>{message.content}</p>
+          <p dir="auto">{message.content}</p>
         </div>
       </div>
     );
@@ -111,13 +113,13 @@ function DemoMessage({
   if (isUser) {
     const isSelf = participant === VIEWER_SELF;
     return (
-      <div className={cn("max-w-[95%] space-y-1", isSelf ? "ml-auto text-right" : "mr-auto text-left")}>
+      <div className={cn("max-w-[95%] space-y-1", isSelf ? "ms-auto text-end" : "me-auto text-start")}>
         <p className="text-[10px] font-semibold uppercase tracking-wide text-bridge-sageMuted">
           {participant === "a" ? labelA : labelB}
         </p>
         <div
           className={cn(
-            "inline-block rounded-2xl border-2 px-3 py-2 text-left text-sm leading-relaxed shadow-sm",
+            "inline-block rounded-2xl border-2 px-3 py-2 text-start text-sm leading-relaxed shadow-sm",
             isSelf
               ? "border-bridge-ink/20 bg-bridge-ink text-bridge-cream"
               : "border-bridge-mist bg-bridge-sand text-bridge-ink",
@@ -126,7 +128,7 @@ function DemoMessage({
           {message.content}
         </div>
         {message.mediated ? (
-          <p className="text-[10px] font-medium text-bridge-sage">✦ Reworded by Bridge</p>
+          <p className="text-[10px] font-medium text-bridge-sage">{t.demo.reworded}</p>
         ) : null}
       </div>
     );

@@ -8,7 +8,7 @@ import { InsightPanel } from "@/components/InsightPanel";
 import { PrivateComposer } from "@/components/PrivateComposer";
 import { RoomHeader } from "@/components/RoomHeader";
 import { RoomJoinToasts, type RoomJoinToast } from "@/components/RoomJoinToasts";
-import { SharedThread } from "@/components/SharedThread";
+import { isStatement, SharedThread } from "@/components/SharedThread";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { adoptSeat, clearSession, fetchSeat, loadSession, roomFetch, type BridgeSession } from "@/lib/bridge-session";
@@ -16,12 +16,17 @@ import { MonetizationPanel } from "@/components/MonetizationPanel";
 import { PaywallModal } from "@/components/PaywallModal";
 import { SafetySignalsBanner } from "@/components/SafetySignalsBanner";
 import { PrivateSupportCard } from "@/components/SupportCard";
+import { AgreementPoints, StageProgress } from "@/components/room/AgreementPoints";
+import { EndRequest, LeaveButton, LeftScreen } from "@/components/room/Ending";
+import { WaitingRoom, type Seat } from "@/components/room/WaitingRoom";
 import { IntakePartnerStatusBanner } from "@/components/IntakePartnerStatusBanner";
 import { ShareInviteLinks } from "@/components/ShareInviteLinks";
 import { SessionFeedback } from "@/components/feedback/SessionFeedback";
 import { SaveRoomBanner } from "@/components/account/SaveRoomBanner";
 import type {
   AdvancedInsightReport,
+  ClientPoint,
+  GuideStage,
   InsightCard,
   IntakeMessage,
   Participant,
@@ -40,7 +45,6 @@ import {
   FileText,
   Loader2,
   Lock,
-  MessagesSquare,
   SlidersHorizontal,
   UserPlus,
 } from "lucide-react";
@@ -52,11 +56,17 @@ type RoomPayload = {
   me?: Participant;
   participants?: Participant[];
   /** Other participant(s) — intakeCompleted drives in-app “background session” notices. */
-  others?: { id: string; displayName: string; intakeCompleted: boolean }[];
+  others?: { id: string; displayName: string; intakeCompleted: boolean; left: boolean }[];
   myIntake?: IntakeMessage[];
   myInsights?: InsightCard[];
   sharedMessages?: SharedMediatedMessage[];
   facilitatorTurns?: ClientFacilitatorTurn[];
+  guide?: { stage: GuideStage; after?: string; professional: boolean };
+  points?: ClientPoint[];
+  canBegin?: boolean;
+  hostId?: string;
+  readyCount?: number;
+  writerCount?: number;
   mySeatSaved?: boolean;
   debrief?: SessionDebrief;
   myFeedback?: ParticipantFeedback;
@@ -93,8 +103,7 @@ export default function RoomPage() {
    * Start null on both sides, then resolve after mount.
    */
   const [session, setSession] = useState<BridgeSession | null>(null);
-  const [confirmEnd, setConfirmEnd] = useState(false);
-  const [ending, setEnding] = useState(false);
+  const [askingEnd, setAskingEnd] = useState(false);
   const [sessionReady, setSessionReady] = useState(false);
   useEffect(() => {
     let cancelled = false;
@@ -171,28 +180,26 @@ export default function RoomPage() {
   }, [data?.me?.translationMode]);
 
   /**
-   * Soft updates: we also poll during `waiting_for_second_participant` so the
-   * creator sees the moment someone joins (toast in `RoomJoinToasts`), not
-   * just when they manually refresh. Slightly faster cadence while waiting.
+   * Soft updates until the conversation is over, so people see at once when
+   * someone joins, becomes ready, writes, or asks to finish.
    */
   useEffect(() => {
     if (!session) return;
     const status = data?.room?.status;
-    const isWaiting = status === "waiting_for_second_participant";
-    const isIntake = status === "intake_in_progress";
+    // Still typing in the private chat: no need to refresh often.
+    const inIntake = !data?.me?.intakeCompleted;
     // Live conversation: poll quickly so the other person's messages and
     // Bridge's guiding turns appear without a reload.
-    const isLive = status === "active" || status === "ready_for_mediation";
-    if (!isWaiting && !isIntake && !isLive) return;
+    if (!status) return;
     const tick = window.setInterval(
       () => {
         // Offline for a moment: keep what is on screen, the next tick tries again.
         refresh().catch(() => undefined);
       },
-      isLive ? 3_000 : isWaiting ? 6_000 : 12_000
+      status === "completed" ? 60_000 : inIntake ? 12_000 : 3_000
     );
     return () => window.clearInterval(tick);
-  }, [data?.room?.status, refresh, session]);
+  }, [data?.room?.status, data?.me?.intakeCompleted, refresh, session]);
 
   /**
    * Detect *new* participants between polls and surface a toast. We seed the
@@ -332,6 +339,12 @@ export default function RoomPage() {
       : [];
 
   const myId = session.participantId;
+  const seats: Seat[] = participants.map((p) => ({ ...p, left: Boolean(p.leftAt) }));
+  const gone = seats.filter((s) => s.left && s.id !== myId);
+  const alone = seats.filter((s) => !s.left && s.intakeCompleted).length < 2;
+  const ended = room.status === "completed";
+  const live = room.status === "active" || room.status === "paused";
+  const inPrivateChat = !ended && Boolean(data.me && !data.me.leftAt && !data.me.intakeCompleted);
 
   const entitlements: RoomEntitlements = data.entitlements ?? {
     unlimitedMessages: false,
@@ -355,8 +368,8 @@ export default function RoomPage() {
       (data.sharedMessages ?? []).some((m) => m.sourceParticipantId === myId && m.createdAt > latestTurn.createdAt)
   );
   const myGuidance =
-    latestTurn && !answeredSince && (!latestTurn.addressedTo || latestTurn.addressedTo === myId)
-      ? { question: latestTurn.text, hint: latestTurn.myHint }
+    latestTurn && !answeredSince && !(isStatement(latestTurn.move) && !latestTurn.addressedTo) && (!latestTurn.addressedTo || latestTurn.addressedTo === myId)
+      ? { question: latestTurn.text, toEveryone: !latestTurn.addressedTo, hint: latestTurn.myHint }
       : undefined;
 
   async function beginMediation() {
@@ -364,17 +377,6 @@ export default function RoomPage() {
     if (!res.ok) {
       const j = (await res.json()) as { error?: string };
       throw new Error(j.error ?? "Could not begin.");
-    }
-    await refresh();
-  }
-
-  async function generateSummary() {
-    const res = await roomFetch(rawId, `/api/rooms/${encodeURIComponent(rawId)}/summary`, {
-      method: "POST",
-    });
-    if (!res.ok) {
-      const j = (await res.json()) as { error?: string };
-      throw new Error(j.error ?? "Could not summarize.");
     }
     await refresh();
   }
@@ -390,64 +392,40 @@ export default function RoomPage() {
         participantId={myId}
         onClose={() => setPaywallProduct(null)}
       />
-      <RoomHeader room={room} participantCount={participants.length} />
+      <RoomHeader room={room} participantCount={seats.filter((s) => !s.left).length} />
       <SaveRoomBanner roomId={rawId} saved={Boolean(data.mySeatSaved)} />
       {data.mySafetySupport && <PrivateSupportCard roomId={rawId} />}
 
-      {room.status === "waiting_for_second_participant" && (
-        <div className="mx-auto max-w-2xl px-4 py-8 text-center text-sm text-bridge-stone">
-          {t.room.updatingBanner}
-        </div>
-      )}
+      {data.me?.leftAt && !ended && <LeftScreen roomId={rawId} onChange={refresh} />}
 
-      {room.status === "intake_in_progress" && (
+      {inPrivateChat && (
         <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:py-8">
           <div className="min-w-0 space-y-4">
-            {participants.length >= 2 && (
-              <IntakePartnerStatusBanner
-                roomStatus={room.status}
-                me={data.me}
-                others={data.others}
-              />
-            )}
-            {data.me?.intakeCompleted ? (
-              <Card>
-                <CardContent className="space-y-3 p-6 text-sm leading-relaxed text-bridge-stone sm:p-8">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-bridge-honey text-bridge-sage">
-                    <CheckCircle2 className="h-5 w-5" aria-hidden />
-                  </span>
-                  <p className="text-lg font-semibold text-bridge-ink">
-                    {t.room.intake.completeHeading}
-                  </p>
-                  <p>{t.room.intake.completeBody}</p>
-                </CardContent>
-              </Card>
+            {live ? (
+              <p className="rounded-xl border border-bridge-sage/25 bg-bridge-honey p-4 text-sm text-bridge-ink" role="status">
+                {t.room.waiting.alreadyTalking}
+              </p>
             ) : (
-              <IntakeChat
-                roomId={rawId}
-                participantId={myId}
-                initialMessages={data.myIntake ?? []}
-                onUpdate={refresh}
-              />
+              <IntakePartnerStatusBanner me={data.me} others={(data.others ?? []).filter((o) => !o.left)} />
             )}
+            {live && <EndRequest room={room} seats={seats} myId={myId} asking={false} onCloseAsking={() => undefined} onChange={refresh} />}
+            <IntakeChat
+              roomId={rawId}
+              participantId={myId}
+              initialMessages={data.myIntake ?? []}
+              onUpdate={refresh}
+            />
+            <LeaveButton roomId={rawId} onChange={refresh} />
           </div>
 
           <aside className="space-y-4 lg:sticky lg:top-36">
             {participants.length < joinCap && (
               <div className="rounded-xl border border-bridge-mist bg-white p-5 shadow-bridge">
-                <p className="flex items-center gap-2 font-semibold text-bridge-ink">
+                <p className="mb-4 flex items-center gap-2 font-semibold text-bridge-ink">
                   <UserPlus className="h-4 w-4 text-bridge-sage" aria-hidden />
                   {t.room.intake.inviteTitle}
                 </p>
-                <p className="mb-4 mt-1 text-sm leading-relaxed text-bridge-stone">
-                  {t.room.intake.noInstallNote}
-                </p>
-                <ShareInviteLinks
-                  inviteCode={room.inviteCode}
-                  roomTitle={room.title}
-                  maxParticipants={joinCap}
-                  variant="full"
-                />
+                <ShareInviteLinks inviteCode={room.inviteCode} />
                 {joinCap > 2 && (
                   <p className="mt-3 text-xs text-bridge-stone">
                     {t.room.intake.joinedCountSuffix
@@ -461,33 +439,24 @@ export default function RoomPage() {
         </div>
       )}
 
-      {room.status === "ready_for_mediation" && (
-        <div className="mx-auto max-w-xl px-4 py-12 sm:px-6">
-          <Card className="shadow-bridge-lift">
-            <CardContent className="space-y-4 p-6 text-center text-sm text-bridge-stone sm:p-8">
-              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-bridge-honey text-bridge-sage">
-                <MessagesSquare className="h-6 w-6" aria-hidden />
-              </span>
-              <p className="text-lg font-semibold leading-snug text-bridge-ink">
-                {joinCap <= 2
-                  ? t.room.readyForMediation.lineBothSides
-                  : t.room.readyForMediation.lineEveryone}
-              </p>
-              <Button
-                type="button"
-                size="lg"
-                variant="brand"
-                className="w-full sm:w-auto"
-                onClick={() => void beginMediation().catch((e) => alert(e.message))}
-              >
-                {t.room.readyForMediation.begin}
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
+      {data.me && !data.me.leftAt && data.me.intakeCompleted && !live && !ended && (
+        <>
+          <WaitingRoom
+            room={room}
+            seats={seats}
+            myId={myId}
+            readyCount={data.readyCount ?? 0}
+            canBegin={Boolean(data.canBegin)}
+            hostName={seats.find((s) => s.id === data.hostId)?.displayName}
+            onBegin={beginMediation}
+          />
+          <div className="pb-10 text-center">
+            <LeaveButton roomId={rawId} onChange={refresh} />
+          </div>
+        </>
       )}
 
-      {(room.status === "active" || room.status === "paused") && (
+      {live && data.me?.intakeCompleted && !data.me.leftAt && (
         <div className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6 lg:py-8">
           {data.riskLevel && <SafetySignalsBanner level={data.riskLevel} />}
 
@@ -507,49 +476,29 @@ export default function RoomPage() {
                 <SlidersHorizontal aria-hidden />
                 {showOptions ? t.room.sharedSession.lessOptions : t.room.sharedSession.moreOptions}
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() => setConfirmEnd(true)}
-                aria-expanded={confirmEnd}
-              >
+              <Button type="button" size="sm" variant="ghost" onClick={() => setAskingEnd(true)}>
                 <FileText aria-hidden />
-                {t.room.summaryBtn}
+                {t.room.end.button}
               </Button>
+              <LeaveButton roomId={rawId} onChange={refresh} />
             </div>
           </div>
 
-          {confirmEnd && (
-            <div
-              className={`mx-auto flex w-full flex-col gap-3 rounded-xl border border-bridge-mist bg-white p-4 text-sm shadow-bridge sm:flex-row sm:items-center sm:justify-between ${showOptions ? "" : "max-w-3xl"}`}
-              role="alertdialog"
-              aria-label={t.room.summaryBtn}
-            >
-              <p className="text-bridge-ink">{t.room.sharedSession.endConfirm}</p>
-              <div className="flex shrink-0 gap-2">
-                <Button type="button" size="sm" variant="secondary" onClick={() => setConfirmEnd(false)}>
-                  {t.room.sharedSession.endConfirmNo}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={ending}
-                  onClick={() => {
-                    setEnding(true);
-                    void generateSummary()
-                      .catch((e) => alert(e.message))
-                      .finally(() => {
-                        setEnding(false);
-                        setConfirmEnd(false);
-                      });
-                  }}
-                >
-                  {ending && <Loader2 className="animate-spin" aria-hidden />}
-                  {t.room.sharedSession.endConfirmYes}
-                </Button>
-              </div>
-            </div>
+          {data.guide && <StageProgress stage={data.guide.stage} />}
+
+          <EndRequest
+            room={room}
+            seats={seats}
+            myId={myId}
+            asking={askingEnd}
+            onCloseAsking={() => setAskingEnd(false)}
+            onChange={refresh}
+          />
+          {gone.length > 0 && (
+            <p className="mx-auto w-full max-w-3xl rounded-xl border border-bridge-mist bg-white p-4 text-sm text-bridge-ink" role="status">
+              {t.room.leave.othersLeft.replace("{names}", () => gone.map((s) => s.displayName).join(", "))}
+              {alone && <> {t.room.leave.alone}</>}
+            </p>
           )}
 
           {/* Two columns only while the options sidebar is open; otherwise the
@@ -569,15 +518,19 @@ export default function RoomPage() {
                 messages={data.sharedMessages ?? []}
                 participants={participants}
                 turns={data.facilitatorTurns ?? []}
+                handled={data.guide?.after}
               />
-              <PrivateComposer
+              {Boolean(data.points?.length) && (
+                <AgreementPoints roomId={rawId} points={data.points!} professional={Boolean(data.guide?.professional)} onChange={refresh} />
+              )}
+              {!alone && <PrivateComposer
                 roomId={rawId}
                 participantId={myId}
                 messageBlocked={atMessageLimit}
                 onMessageBlocked={() => setPaywallProduct("extend_session")}
                 onSent={refresh}
                 guidance={myGuidance}
-              />
+              />}
             </div>
 
             {/* Side column: collapsed by default so the chat isn't cluttered. */}
@@ -586,6 +539,7 @@ export default function RoomPage() {
                 <MonetizationPanel
                   roomId={rawId}
                   participantId={myId}
+                  writerCount={data.writerCount ?? 0}
                   sharedCount={data.sharedMessages?.length ?? 0}
                   riskLevel={data.riskLevel}
                   credits={credits}
@@ -613,8 +567,36 @@ export default function RoomPage() {
             </span>
             <h2 className="text-2xl font-semibold tracking-tight text-bridge-ink">{t.room.debrief.title}</h2>
           </div>
+          {data.debrief.oneSided ? (
+            <p className="rounded-xl border border-bridge-mist bg-white p-5 text-sm leading-relaxed text-bridge-stone shadow-bridge" data-testid="one-sided">
+              {t.room.debrief.oneSided}
+            </p>
+          ) : (
           <div className="grid gap-4 sm:grid-cols-2">
-            <section className="rounded-xl border border-bridge-mist bg-white p-5 shadow-bridge">
+            {Boolean(data.debrief.agreed?.length) && (
+              <section className="rounded-xl border border-bridge-sage/30 bg-bridge-honey p-5 sm:col-span-2">
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-bridge-sage">
+                  <CheckCircle2 className="h-4 w-4" aria-hidden />
+                  {t.room.debrief.agreed}
+                </h3>
+                <ul className="mt-2 list-disc space-y-1 ps-5 text-[0.9375rem] leading-relaxed text-bridge-ink">
+                  {data.debrief.agreed!.map((x) => (
+                    <li key={x} dir="auto">{x}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {Boolean(data.debrief.stillOpen?.length) && (
+              <section className="rounded-xl border border-bridge-mist bg-white p-5 shadow-bridge sm:col-span-2">
+                <h3 className="text-sm font-semibold text-bridge-ink">{t.room.debrief.stillOpen}</h3>
+                <ul className="mt-2 list-disc space-y-1 ps-5 text-sm leading-relaxed text-bridge-stone">
+                  {data.debrief.stillOpen!.map((x) => (
+                    <li key={x} dir="auto">{x}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {data.debrief.whatEachSideNeeds.length > 0 && <section className="rounded-xl border border-bridge-mist bg-white p-5 shadow-bridge">
               <h3 className="text-sm font-semibold text-bridge-ink">{t.room.debrief.whatEachSideNeeds}</h3>
               <ul className="mt-3 space-y-2 text-sm leading-relaxed text-bridge-stone">
                 {data.debrief.whatEachSideNeeds.map((x) => (
@@ -624,8 +606,8 @@ export default function RoomPage() {
                   </li>
                 ))}
               </ul>
-            </section>
-            <section className="rounded-xl border border-bridge-mist bg-white p-5 shadow-bridge">
+            </section>}
+            {data.debrief.misunderstandings.length > 0 && <section className="rounded-xl border border-bridge-mist bg-white p-5 shadow-bridge">
               <h3 className="text-sm font-semibold text-bridge-ink">{t.room.debrief.misunderstandings}</h3>
               <ul className="mt-3 space-y-2 text-sm leading-relaxed text-bridge-stone">
                 {data.debrief.misunderstandings.map((x) => (
@@ -635,11 +617,11 @@ export default function RoomPage() {
                   </li>
                 ))}
               </ul>
-            </section>
-            <section className="rounded-xl border border-bridge-mist bg-white p-5 shadow-bridge sm:col-span-2">
+            </section>}
+            {data.debrief.coreStruggle && <section className="rounded-xl border border-bridge-mist bg-white p-5 shadow-bridge sm:col-span-2">
               <h3 className="text-sm font-semibold text-bridge-ink">{t.room.debrief.coreStruggle}</h3>
               <p className="mt-2 text-sm leading-relaxed text-bridge-stone">{data.debrief.coreStruggle}</p>
-            </section>
+            </section>}
             <section className="rounded-xl border border-bridge-sage/30 bg-bridge-honey p-5 sm:col-span-2">
               <h3 className="flex items-center gap-2 text-sm font-semibold text-bridge-sage">
                 <CheckCircle2 className="h-4 w-4" aria-hidden />
@@ -647,13 +629,19 @@ export default function RoomPage() {
               </h3>
               <p className="mt-2 text-[0.9375rem] leading-relaxed text-bridge-ink">{data.debrief.bestNextStep}</p>
             </section>
+            <p className="text-xs text-bridge-stone sm:col-span-2">
+              {t.points.notLegal} {data.debrief.professional && t.points.professional}
+            </p>
           </div>
+          )}
           <SessionFeedback
             roomId={rawId}
             roomTitle={room.title}
             participantId={myId}
             initial={data.myFeedback ?? {}}
             followUpDueAt={data.followUpDueAt}
+            points={(data.points ?? []).filter((p) => p.status === "final")}
+            onReopened={refresh}
           />
           <Button type="button" onClick={() => router.push("/create")}>
             {t.room.debrief.startNewRoom}

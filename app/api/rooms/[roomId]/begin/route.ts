@@ -2,6 +2,7 @@ import { after, NextResponse } from "next/server";
 import { runFacilitatorTurn } from "@/lib/facilitator-service";
 import { getRequestLocale } from "@/lib/i18n/server-locale";
 import { requireParticipant } from "@/lib/participant-auth";
+import { canBegin, hasEnoughPeople } from "@/lib/readiness";
 import { bumpRoomStatus, getAggregate, resolveRoomIdFromCode } from "@/lib/room-service";
 
 export async function POST(
@@ -21,16 +22,20 @@ export async function POST(
     return NextResponse.json({ ok: true, room: agg.room, alreadyActive: true });
   }
 
-  if (agg.room.status !== "ready_for_mediation") {
+  if (agg.room.status !== "ready_for_mediation" || !hasEnoughPeople(agg)) {
     return NextResponse.json(
-      { error: "Room is not ready to begin mediation yet." },
+      { error: "At least two people need to join and finish their private chat first.", code: "NOT_ENOUGH_PEOPLE" },
       { status: 400 }
     );
+  }
+  if (!canBegin(agg, auth.participantId)) {
+    return NextResponse.json({ error: "Only the person who opened the room can start.", code: "NOT_HOST" }, { status: 403 });
   }
 
   bumpRoomStatus(agg, "active");
   // Bridge opens the conversation itself rather than leaving a blank thread.
   const locale = await getRequestLocale();
-  after(() => runFacilitatorTurn(agg.room.id, { locale }));
+  const last = agg.sharedMessages.at(-1);
+  after(() => runFacilitatorTurn(agg.room.id, { afterMessageId: last?.id, locale }));
   return NextResponse.json({ ok: true, room: agg.room });
 }

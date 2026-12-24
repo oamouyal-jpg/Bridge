@@ -20,7 +20,7 @@ export async function POST(
       return NextResponse.json({ error: "Invalid participant." }, { status: 403 });
     }
 
-    if (agg.room.status !== "intake_in_progress") {
+    if (agg.room.status === "completed" || agg.participants.get(participantId)?.leftAt) {
       return NextResponse.json({ error: "Intake is not active." }, { status: 400 });
     }
 

@@ -1,4 +1,4 @@
-import { completeJson, isAiConfigured } from "./ai";
+import { completeJson, guideModelName, isAiConfigured } from "./ai";
 import { localeSystemInstruction } from "./i18n/server-locale";
 import type { Locale } from "./i18n/types";
 import type { RoomAggregate } from "./store";
@@ -21,12 +21,15 @@ Return JSON:
   "safeToMediate": boolean,
   "category": "threat" | "self_harm" | "coercion" | "severe_abuse" | "other" | null,
   "userMessage": "short calm guidance for the sender (private)",
-  "writerAtRisk": boolean
+  "writerAtRisk": boolean,
+  "atRiskWords": "the exact words in which the WRITER says they are afraid, hurt, threatened, controlled or thinking of self-harm, or \"\""
 }
 
 If content suggests imminent harm, suicide/self-harm, explicit threats, stalking, or severe abuse, set safeToMediate false.
 
 Set writerAtRisk true when the writer themselves may be unsafe: they describe being hit, hurt, threatened, forced, stalked or controlled (money, phone, movements, who they may see), being afraid of the other person or of how they will react, or thoughts of suicide or self-harm. This also applies when they mention it in passing, excuse it or play it down, and when they write in any language. Ordinary conflict (arguments, shouting, feeling ignored, hurt, lonely or "walking on eggshells" about moods without fear) is NOT writerAtRisk.
+
+A writer who decides for, checks on, keeps money from or gives orders to someone ELSE is not at risk, however caring it sounds: writerAtRisk is false for them. Ask yourself who has the power. Never address such a writer as a victim.
 
 A writer describing harm done TO them is not making a threat: that alone should not make safeToMediate false.
 
@@ -57,7 +60,14 @@ export function neutralProfile(participantId: string): ParticipantProfile {
 
 /** Remember, privately, that this person may be unsafe. The caller saves the room. */
 export function noteSafety(agg: RoomAggregate, participantId: string, s: SafetyScreenResult): boolean {
+  // A threat was held back. Nobody else learns of it, but Bridge stops working towards an agreement.
+  if (!s.safeToMediate && ["threat", "coercion", "severe_abuse"].includes(String(s.category))) agg.steeringStopped = true;
   if (!s.writerAtRisk && s.category !== "self_harm") return false;
+  return noteUnsafe(agg, participantId);
+}
+
+/** Bridge privately shows this person support and stops steering the room. Nobody else is told. */
+export function noteUnsafe(agg: RoomAggregate, participantId: string): boolean {
   agg.safetyByParticipant ??= {};
   if (agg.safetyByParticipant[participantId]) return false;
   agg.safetyByParticipant[participantId] = { at: new Date().toISOString() };
@@ -91,14 +101,16 @@ export async function screenPrivateMessage(text: string, locale?: Locale): Promi
     return { safeToMediate: true, userMessage: "" };
   }
 
-  const raw = await completeJson<SafetyScreenResult>(
+  const raw = await completeJson<SafetyScreenResult & { atRiskWords?: string }>(
     locale ? `${SAFETY_SYSTEM}${localeSystemInstruction(locale)}` : SAFETY_SYSTEM,
-    `Private message:\n${trimmed}`
+    `Private message:\n${trimmed}`,
+    // Telling who is in danger from who is causing it needs the stronger model.
+    { model: guideModelName(), temperature: 0 }
   );
   return {
     safeToMediate: Boolean(raw.safeToMediate),
     category: raw.category ?? undefined,
     userMessage: String(raw.userMessage ?? "").trim(),
-    writerAtRisk: raw.writerAtRisk === true,
+    writerAtRisk: raw.writerAtRisk === true && Boolean(String(raw.atRiskWords ?? "").trim()),
   };
 }
